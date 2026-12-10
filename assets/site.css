@@ -1,0 +1,776 @@
+/*
+ * Color roles. Every rule below refers to a role, never to a raw color, so
+ * light and dark are swapped in this one block. Series colors are the eight
+ * fixed categorical slots; a series keeps its slot wherever it appears.
+ * The dark values are chosen for the dark surface, not derived by inverting.
+ */
+:root {
+  color-scheme: light;
+  --page: #f9f9f9;
+  --surface-1: #ffffff;
+  --text-primary: #191919;
+  --text-secondary: #666666;
+  --grid: #e7e7e7;
+  --axis: #c2c2c2;
+  --border: rgba(11, 11, 11, 0.10);
+  --band: rgba(11, 11, 11, 0.06);
+  --shadow: rgba(11, 11, 11, 0.14);
+  --link: #1757ac;
+  /* A line or sparkline that is there only as context. */
+  --context: #8f8f8f;
+  /* Bars that show a change: the two poles of the diverging pair. */
+  --gain: #257de0;
+  --loss: #ec4647;
+  /* Two points in time: two steps of one hue, the later one stronger. */
+  --tone-earlier: #84b9f3;
+  --tone-later: #1b64be;
+  /* The unfilled part of a share bar: a light step of the fill's own hue. */
+  --meter-track: #cce3fd;
+  --series-1: #257de0;
+  --series-2: #f47230;
+  --series-3: #00b894;
+  --series-4: #f2a600;
+  --series-5: #ee7fac;
+  --series-6: #008a17;
+  --series-7: #6a4ce2;
+  --series-8: #ec4647;
+  --status-good: #0aac23;
+  --status-warning: #fbb315;
+  --status-critical: #dc3c3d;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:where(:not([data-theme="light"])) {
+    color-scheme: dark;
+    --page: #0b0b0b;
+    --surface-1: #191919;
+    --text-primary: #efefef;
+    --text-secondary: #9c9c9c;
+    --grid: #303030;
+    --axis: #474747;
+    --border: rgba(255, 255, 255, 0.10);
+    --band: rgba(255, 255, 255, 0.08);
+    --shadow: rgba(0, 0, 0, 0.5);
+    --link: #84b9f3;
+    --context: #7d7d7d;
+    --gain: #338ced;
+    --loss: #eb6263;
+    --tone-earlier: #1757ac;
+    --tone-later: #6aabf1;
+    --meter-track: #0e3d7e;
+    --series-1: #338ced;
+    --series-2: #e76624;
+    --series-3: #00a888;
+    --series-4: #d28e05;
+    --series-5: #e24d8b;
+    --series-6: #0aac23;
+    --series-7: #9887ef;
+    --series-8: #eb6263;
+  }
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --page: #0b0b0b;
+  --surface-1: #191919;
+  --text-primary: #efefef;
+  --text-secondary: #9c9c9c;
+  --grid: #303030;
+  --axis: #474747;
+  --border: rgba(255, 255, 255, 0.10);
+  --band: rgba(255, 255, 255, 0.08);
+  --shadow: rgba(0, 0, 0, 0.5);
+  --link: #84b9f3;
+  --context: #7d7d7d;
+  --gain: #338ced;
+  --loss: #eb6263;
+  --tone-earlier: #1757ac;
+  --tone-later: #6aabf1;
+  --meter-track: #0e3d7e;
+  --series-1: #338ced;
+  --series-2: #e76624;
+  --series-3: #00a888;
+  --series-4: #d28e05;
+  --series-5: #e24d8b;
+  --series-6: #0aac23;
+  --series-7: #9887ef;
+  --series-8: #eb6263;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+  scroll-behavior: smooth;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+}
+
+body {
+  margin: 0;
+  background: var(--page);
+  color: var(--text-primary);
+  font: 1rem/1.55 system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+
+a {
+  color: var(--link);
+  text-underline-offset: 2px;
+}
+
+:focus-visible {
+  outline: 2px solid var(--series-1);
+  outline-offset: 2px;
+  border-radius: 2px;
+}
+
+.wrap {
+  max-width: 70rem;
+  margin: 0 auto;
+  padding: 0 1.25rem;
+}
+
+.skip {
+  position: absolute;
+  left: -999rem;
+  top: 0.5rem;
+  background: var(--surface-1);
+  padding: 0.5rem 0.75rem;
+  border-radius: 6px;
+  z-index: 10;
+}
+
+.skip:focus {
+  left: 0.5rem;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* Masthead */
+
+.masthead {
+  padding: 3rem 0 1.75rem;
+}
+
+.kicker {
+  margin: 0 0 0.5rem;
+  color: var(--text-secondary);
+  font-size: 0.875rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+
+h1 {
+  margin: 0;
+  font-size: clamp(1.75rem, 1.2rem + 2.4vw, 2.75rem);
+  line-height: 1.12;
+  font-weight: 700;
+  letter-spacing: -0.015em;
+  text-wrap: balance;
+}
+
+.lede {
+  max-width: 44rem;
+  margin: 1rem 0 0;
+  font-size: 1.125rem;
+  color: var(--text-secondary);
+}
+
+.meta {
+  margin: 1rem 0 0;
+  font-size: 0.875rem;
+  color: var(--text-secondary);
+}
+
+/* Headline figures */
+
+.tiles {
+  padding: 0 0 1.75rem;
+}
+
+.tile-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
+  gap: 1rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tile {
+  padding: 1rem 1.25rem;
+  background: var(--surface-1);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+}
+
+.tile p {
+  margin: 0;
+}
+
+.tile-label {
+  font-size: 0.875rem;
+  color: var(--text-secondary);
+}
+
+/* Proportional figures: equal-width digits look loose at this size. */
+.tile-value {
+  margin-top: 0.125rem;
+  font-size: 1.875rem;
+  line-height: 1.2;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+.tile-delta {
+  margin-top: 0.25rem;
+  font-size: 0.8125rem;
+}
+
+.tile-meta {
+  margin-top: 0.375rem;
+  font-size: 0.75rem;
+  color: var(--text-secondary);
+}
+
+/* The arrow's direction says which way the figure moved; its color says
+   whether that is welcome. The words beside it say both without color. */
+.arrow {
+  display: inline-block;
+  width: 0;
+  height: 0;
+  margin-right: 0.375rem;
+  border: 0.3125rem solid transparent;
+  vertical-align: 0.0625rem;
+  color: var(--text-secondary);
+}
+
+.arrow.up {
+  border-top-width: 0;
+  border-bottom: 0.5rem solid currentColor;
+}
+
+.arrow.down {
+  border-bottom-width: 0;
+  border-top: 0.5rem solid currentColor;
+}
+
+.arrow.flat {
+  width: 0.625rem;
+  height: 2px;
+  border: 0;
+  background: currentColor;
+  vertical-align: 0.25rem;
+}
+
+/* A line of context that is not a change in the figure has no arrow. */
+.arrow.none {
+  display: none;
+}
+
+.arrow.good {
+  color: var(--status-good);
+}
+
+.arrow.bad {
+  color: var(--status-critical);
+}
+
+.spark {
+  display: block;
+  margin-top: 0.625rem;
+  overflow: visible;
+}
+
+.spark-line {
+  fill: none;
+  stroke: var(--context);
+  stroke-width: 1.5;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+
+.spark-dot {
+  fill: var(--series-1);
+}
+
+/* Section navigation */
+
+.toc {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  background: var(--page);
+  border-bottom: 1px solid var(--border);
+}
+
+/* One line at every width: on a narrow screen the list scrolls sideways
+   rather than stacking and taking a quarter of the window. */
+.toc ul {
+  display: flex;
+  gap: 1.25rem;
+  margin: 0;
+  padding: 0.75rem 0;
+  overflow-x: auto;
+  list-style: none;
+  font-size: 0.9375rem;
+  white-space: nowrap;
+  scrollbar-width: none;
+}
+
+.toc ul::-webkit-scrollbar {
+  display: none;
+}
+
+.toc a {
+  color: var(--text-primary);
+  text-decoration: none;
+}
+
+.toc a:hover {
+  text-decoration: underline;
+}
+
+/* Sections */
+
+.band {
+  padding: 2.5rem 0 1rem;
+  scroll-margin-top: 3.25rem;
+}
+
+h2 {
+  margin: 0 0 0.75rem;
+  font-size: 1.5rem;
+  line-height: 1.2;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+.intro {
+  max-width: 44rem;
+  margin: 0 0 1rem;
+}
+
+.figures {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 28rem), 1fr));
+  gap: 1.25rem;
+  margin-top: 1.5rem;
+}
+
+.wide {
+  grid-column: 1 / -1;
+}
+
+/* Figure card */
+
+.card {
+  min-width: 0;
+  margin: 0;
+  padding: 1.25rem;
+  background: var(--surface-1);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+}
+
+h3 {
+  margin: 0;
+  font-size: 1rem;
+  line-height: 1.3;
+  font-weight: 600;
+}
+
+.sub {
+  margin: 0.125rem 0 0;
+  font-size: 0.875rem;
+  color: var(--text-secondary);
+}
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1rem;
+  margin: 0.75rem 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.8125rem;
+  color: var(--text-secondary);
+}
+
+.legend li {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+}
+
+/* A short stroke of the series color: the key mirrors the mark it names. */
+.key {
+  display: inline-block;
+  width: 1rem;
+  height: 2px;
+  border-radius: 1px;
+  background: var(--text-secondary);
+}
+
+.key.s0 { background: var(--context); }
+.key.s1 { background: var(--series-1); }
+.key.s2 { background: var(--series-2); }
+.key.s3 { background: var(--series-3); }
+.key.s4 { background: var(--series-4); }
+.key.s5 { background: var(--series-5); }
+.key.s6 { background: var(--series-6); }
+.key.s7 { background: var(--series-7); }
+.key.s8 { background: var(--series-8); }
+
+/* Bars are keyed with a block, as lines are with a stroke. */
+.swatch {
+  display: inline-block;
+  width: 0.625rem;
+  height: 0.625rem;
+  border-radius: 2px;
+}
+
+.swatch.s1 { background: var(--series-1); }
+.swatch.s2 { background: var(--series-2); }
+.swatch.s3 { background: var(--series-3); }
+.swatch.s4 { background: var(--series-4); }
+
+/* A column's net total is marked with a dot, so its key is one too. */
+.dotkey {
+  display: inline-block;
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 50%;
+  background: var(--text-primary);
+}
+
+.tone-gain { background: var(--gain); }
+.tone-earlier { background: var(--tone-earlier); }
+.tone-later { background: var(--tone-later); }
+
+/* The height covers the plot and its axis labels; both are inside the canvas. */
+.plot {
+  position: relative;
+  height: 20rem;
+  margin-top: 0.75rem;
+}
+
+/* One row per category: taller when each row holds two bars. */
+.plot.bars-single {
+  height: 23rem;
+}
+
+.plot.bars-grouped {
+  height: 30rem;
+}
+
+/* On a narrow screen the category names wrap, so each row needs more room. */
+@media (max-width: 40rem) {
+  .plot.bars-single {
+    height: 27rem;
+  }
+
+  .plot.bars-grouped {
+    height: 34rem;
+  }
+}
+
+.plot canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.failed .plot {
+  height: auto;
+}
+
+.failed .plot canvas {
+  display: none;
+}
+
+.fallback {
+  margin: 0;
+  padding: 0.75rem 0;
+  font-size: 0.875rem;
+  color: var(--text-secondary);
+}
+
+/* With scripts off the plot stays empty, so its message sits inside it. */
+.plot noscript .fallback {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 1rem;
+  text-align: center;
+}
+
+.tip {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 2;
+  padding: 0.5rem 0.625rem;
+  background: var(--surface-1);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  box-shadow: 0 4px 16px var(--shadow);
+  font-size: 0.8125rem;
+  line-height: 1.4;
+  white-space: nowrap;
+  pointer-events: none;
+  opacity: 0;
+}
+
+.tip.on {
+  opacity: 1;
+}
+
+.tip-title {
+  margin-bottom: 0.25rem;
+  color: var(--text-secondary);
+}
+
+.tip-row {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.tip-key {
+  flex: none;
+  width: 0.75rem;
+  height: 2px;
+  border-radius: 1px;
+}
+
+.tip-key.tip-block {
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 2px;
+}
+
+.tip-key.tip-dot {
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 50%;
+}
+
+.tip-val {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.tip-lab {
+  color: var(--text-secondary);
+}
+
+.delayed {
+  margin: 0.75rem 0 0;
+  font-size: 0.8125rem;
+}
+
+.note,
+.source {
+  margin: 0.75rem 0 0;
+  font-size: 0.8125rem;
+  color: var(--text-secondary);
+}
+
+.note {
+  max-width: 50rem;
+}
+
+/* Tables */
+
+.tableview {
+  margin-top: 0.75rem;
+  font-size: 0.8125rem;
+}
+
+.tableview summary {
+  width: fit-content;
+  cursor: pointer;
+  color: var(--link);
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.8125rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.tableview table {
+  max-width: 34rem;
+  margin-top: 0.5rem;
+}
+
+caption {
+  padding-bottom: 0.375rem;
+  text-align: left;
+  color: var(--text-secondary);
+}
+
+th,
+td {
+  padding: 0.375rem 0.75rem 0.375rem 0;
+  border-bottom: 1px solid var(--grid);
+  text-align: left;
+  vertical-align: top;
+  font-weight: 400;
+}
+
+thead th {
+  color: var(--text-secondary);
+  border-bottom-color: var(--axis);
+}
+
+.tableview td,
+.tableview thead th:not(:first-child) {
+  text-align: right;
+}
+
+.scroll {
+  overflow-x: auto;
+  margin-top: 1.5rem;
+  padding: 1.25rem;
+  background: var(--surface-1);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+}
+
+.sources {
+  min-width: 46rem;
+}
+
+.sources tbody th {
+  font-weight: 600;
+}
+
+/* Tables that are figures in their own right */
+
+.tablescroll {
+  overflow-x: auto;
+  margin-top: 0.75rem;
+}
+
+.datatable {
+  min-width: 38rem;
+}
+
+.datatable thead th {
+  vertical-align: bottom;
+}
+
+.datatable .num {
+  text-align: right;
+}
+
+.datatable td.num {
+  white-space: nowrap;
+}
+
+.datatable tr.total th,
+.datatable tr.total td {
+  border-top: 1px solid var(--axis);
+  border-bottom: 0;
+  font-weight: 600;
+}
+
+/* A share's bar sits before its figure; a column of them shares one scale. */
+.sharebar {
+  display: inline-block;
+  width: 3.5rem;
+  height: 0.5rem;
+  margin-right: 0.5rem;
+  border-radius: 2px;
+  vertical-align: 0;
+}
+
+/* A fixed width for the figure, so every bar in the column starts at the
+   same place whatever the number beside it. */
+.sharenum {
+  display: inline-block;
+  min-width: 3.25rem;
+  text-align: right;
+}
+
+.sharebar-track {
+  fill: var(--meter-track);
+}
+
+.sharebar-fill {
+  fill: var(--series-1);
+}
+
+/* Status always carries its word; the dot only reinforces it. */
+.state {
+  white-space: nowrap;
+}
+
+.state::before {
+  content: "";
+  display: inline-block;
+  width: 0.5rem;
+  height: 0.5rem;
+  margin-right: 0.375rem;
+  border-radius: 50%;
+  background: var(--text-secondary);
+}
+
+.state.ok::before {
+  background: var(--status-good);
+}
+
+.state.warn::before {
+  background: var(--status-warning);
+}
+
+/* Footer */
+
+.foot {
+  margin-top: 2.5rem;
+  padding: 1.5rem 0 3rem;
+  border-top: 1px solid var(--border);
+  font-size: 0.875rem;
+  color: var(--text-secondary);
+}
+
+.foot p {
+  max-width: 44rem;
+  margin: 0 0 0.5rem;
+}
+
+@media print {
+  .toc,
+  .skip {
+    display: none;
+  }
+
+  .card,
+  .scroll {
+    break-inside: avoid;
+  }
+}

@@ -1,0 +1,22 @@
+[package]
+name = "phillydata"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.89"
+description = "Static site generator for Philadelphia-area regional economic data"
+
+[dependencies]
+anyhow = "1.0.105"
+askama = "0.16.1"
+calamine = "0.40.0"
+clap = { version = "4.6.10", features = ["derive"] }
+csv = "1.4.0"
+flate2 = "1.1.11"
+jiff = { version = "1.1.1", features = ["tzdb-bundle-always"] }
+rust_xlsxwriter = "0.105.0"
+scraper = "0.29.0"
+serde = { version = "1.0.230", features = ["derive"] }
+serde_json = "1.0.157"
+sha2 = "0.11.3"
+ureq = "3.6.0"
+zip = { version = "9.9.0", default-features = false, features = ["deflate"] }

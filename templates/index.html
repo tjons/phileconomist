@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>{{ title }}</title>
+<meta name="description" content="Economic data for the {{ region }}, collected from the public agencies that publish it and redrawn whenever they update.">
+<link rel="stylesheet" href="{{ assets.css }}">
+<script src="{{ assets.chartjs }}" defer></script>
+<script src="{{ assets.js }}" defer></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="masthead">
+  <div class="wrap">
+    <p class="kicker">{{ region }}</p>
+    <h1>{{ title }}</h1>
+    <p class="lede">Public data on the region's economy, collected from the agencies that publish it and redrawn here whenever they update.</p>
+    {% if let Some(date) = updated %}<p class="meta">Data last updated {{ date }}.</p>{% endif %}
+  </div>
+</header>
+
+{% if !tiles.is_empty() %}
+<section class="tiles" aria-label="Headline figures">
+  <div class="wrap">
+    <ul class="tile-row">
+      {% for t in tiles %}
+      <li class="tile">
+        <p class="tile-label">{{ t.label }}</p>
+        <p class="tile-value">{{ t.value }}</p>
+        {% if let Some(d) = t.delta %}<p class="tile-delta"><span class="arrow {{ d.arrow }} {{ d.tone }}" aria-hidden="true"></span>{{ d.text }}</p>{% endif %}
+        {% if let Some(svg) = t.spark %}{{ svg|safe }}{% endif %}
+        <p class="tile-meta">{{ t.meta }}</p>
+      </li>
+      {% endfor %}
+    </ul>
+  </div>
+</section>
+{% endif %}
+
+<nav class="toc" aria-label="On this page">
+  <div class="wrap">
+    <ul>
+      {% for s in sections %}<li><a href="#{{ s.id }}">{{ s.title }}</a></li>
+      {% endfor %}<li><a href="#about">About the data</a></li>
+    </ul>
+  </div>
+</nav>
+
+<main id="main">
+{% for s in sections %}
+  <section id="{{ s.id }}" class="band" aria-labelledby="{{ s.id }}-h">
+    <div class="wrap">
+      <h2 id="{{ s.id }}-h">{{ s.title }}</h2>
+      {% for p in s.intro %}<p class="intro">{{ p }}</p>
+      {% endfor %}
+      <div class="figures">
+      {% for f in s.figures %}
+        {% match f %}
+        {% when FigureView::Chart(c) %}
+        <figure class="card chart{% if c.wide %} wide{% endif %}" id="fig-{{ c.id }}" data-chart="{{ c.data_url }}">
+          <figcaption>
+            <h3>{{ c.title }}</h3>
+            <p class="sub">{{ c.subtitle }}</p>
+          </figcaption>
+          {% if !c.legend.is_empty() %}
+          <ul class="legend">
+            {% for l in c.legend %}<li><span class="{{ l.class }}" aria-hidden="true"></span>{{ l.label }}</li>
+            {% endfor %}
+          </ul>
+          {% endif %}
+          <div class="{{ c.plot_class }}">
+            <canvas role="img" tabindex="0" aria-label="{{ c.aria }}"></canvas>
+            <noscript><p class="fallback">This chart is drawn with JavaScript. The table below and the CSV file hold the same numbers.</p></noscript>
+          </div>
+          <p class="sr-only" aria-live="polite"></p>
+          {% if c.delayed %}<p class="delayed"><span class="state warn">Delayed</span>. The source could not be read at the last check, so this shows the last figures retrieved.</p>{% endif %}
+          {% if let Some(note) = c.note %}<p class="note">{{ note }}</p>{% endif %}
+          <details class="tableview" open>
+            <summary>Data table</summary>
+            <table>
+              <caption>{{ c.table_caption }}</caption>
+              <thead>
+                <tr>{% for col in c.table.columns %}<th scope="col">{{ col }}</th>{% endfor %}</tr>
+              </thead>
+              <tbody>
+                {% for row in c.table.rows %}<tr>{% for cell in row %}{% if loop.first %}<th scope="row">{{ cell }}</th>{% else %}<td>{{ cell }}</td>{% endif %}{% endfor %}</tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </details>
+          <p class="source">Source: {% for l in c.sources %}<a href="{{ l.url }}">{{ l.text }}</a>{% if !loop.last %}; {% endif %}{% endfor %}. <a href="{{ c.csv_url }}" download>Download the data (CSV)</a></p>
+        </figure>
+        {% when FigureView::Table(t) %}
+        <figure class="card tablefig{% if t.wide %} wide{% endif %}" id="fig-{{ t.id }}">
+          <figcaption>
+            <h3>{{ t.title }}</h3>
+            <p class="sub">{{ t.subtitle }}</p>
+          </figcaption>
+          <div class="tablescroll">
+            <table class="datatable">
+              <thead>
+                <tr>{% for col in t.columns %}<th scope="col"{% if col.numeric %} class="num"{% endif %}>{{ col.label }}</th>{% endfor %}</tr>
+              </thead>
+              <tbody>
+                {% for row in t.rows %}<tr{% if row.total %} class="total"{% endif %}>{% for cell in row.cells %}{% if loop.first %}<th scope="row">{{ cell.text }}</th>{% else %}<td{% if cell.numeric %} class="num"{% endif %}>{% if let Some(bar) = cell.bar %}{{ bar|safe }}<span class="sharenum">{{ cell.text }}</span>{% else %}{{ cell.text }}{% endif %}</td>{% endif %}{% endfor %}</tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+          {% if t.delayed %}<p class="delayed"><span class="state warn">Delayed</span>. The source could not be read at the last check, so this shows the last figures retrieved.</p>{% endif %}
+          {% if let Some(note) = t.note %}<p class="note">{{ note }}</p>{% endif %}
+          <p class="source">Source: {% for l in t.sources %}<a href="{{ l.url }}">{{ l.text }}</a>{% if !loop.last %}; {% endif %}{% endfor %}. <a href="{{ t.csv_url }}" download>Download the table (CSV)</a></p>
+        </figure>
+        {% endmatch %}
+      {% endfor %}
+      </div>
+    </div>
+  </section>
+{% endfor %}
+
+  <section id="about" class="band" aria-labelledby="about-h">
+    <div class="wrap">
+      <h2 id="about-h">About the data</h2>
+      <p class="intro">Every figure on this page comes from a public source, listed below. A program collects the files on a schedule, checks them, and rebuilds the page. Nothing is entered by hand.</p>
+      <p class="intro">The newest figures from most of these sources are preliminary, and the agencies revise them, sometimes years back. This page always shows the latest version published. Sums, shares, indexes and running totals are worked out here from the published figures; the notes under each chart say how. The long CSV marks each value that is preliminary, estimated or withheld.</p>
+      <p class="intro">This site is inspired by <a href="{{ reference_url }}">{{ reference_title }}</a>, {{ reference_author }}'s page on the Pittsburgh regional economy, and borrows its idea of a single page that keeps a region's key numbers current. The design, text and code here are separate work.</p>
+      <p class="intro">Each chart and table has its own CSV file. Everything is also available at once: <a href="{{ workbook_url }}" download>an Excel workbook</a> with a sheet for each figure, and <a href="{{ all_series_url }}" download>one long CSV</a> of every series collected, including those not charted.</p>
+      <div class="scroll">
+        <table class="sources">
+          <caption>Sources, and how current each one is</caption>
+          <thead>
+            <tr><th scope="col">Source</th><th scope="col">Publisher</th><th scope="col">Data through</th><th scope="col">Retrieved</th><th scope="col">Status</th><th scope="col">Terms of use</th></tr>
+          </thead>
+          <tbody>
+            {% for src in sources %}<tr><th scope="row"><a href="{{ src.url }}">{{ src.label }}</a></th><td>{{ src.publisher }}</td><td>{{ src.data_through }}</td><td>{{ src.updated }}</td><td><span class="state {{ src.state_class() }}">{{ src.state.label() }}</span></td><td>{{ src.terms }}</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      <p class="note">"Retrieved" is the day the figures now shown were downloaded; sources are checked more often than they change. "Delayed" means the latest attempt to collect a source failed, so the page is showing the last data that passed its checks. Sums, differences, shares, indexes and averages are calculated here from the published figures and are not the publishers' own. The same status information is available for programs to read in <a href="status.json">status.json</a>.</p>
+    </div>
+  </section>
+</main>
+
+<footer class="foot">
+  <div class="wrap">
+    <p>Inspired by <a href="{{ reference_url }}">{{ reference_title }}</a> by {{ reference_author }}.</p>
+    <p>Figures come from the sources named under each chart; any error in presenting them is this site's. Charts are drawn with Chart.js.</p>
+  </div>
+</footer>
+</body>
+</html>

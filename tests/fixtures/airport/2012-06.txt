@@ -1,0 +1,64 @@
+Aviation Activity Report                                City of Philadelphia                  Month and Year
+June 2012                                             Department of Commerce                    June 2012
+Airport                                                 Division of Aviation
+[x] Philadelphia International                    Philadelphia International Airport
+[ ] Northeast Philadelphia                             Philadelphia, PA 19153
+                                                                                  % Increase (Decrease)
+                                                              Calendar                          Calendar
+                   Activity                 This Month      Year to Date       This Month      Year to Date
+1. Plane Movements
+   (a) Air Carrier                                 21,238            125,457            -5.7%              -4.0%
+   (b) Commuter                                    15,258             89,043             3.8%               5.6%
+   (c) General Aviation                              1,214             7,056            -9.7%              -3.2%
+   (d) Military                                         43               222             2.4%             -10.1%
+            Total Plane Movements                  37,753            221,778            -2.2%              -0.3%
+2. Passenger Traffic
+   Domestic
+   (a) Scheduled
+       (1) Deplaned                               754,052          4,272,733            -5.9%              -3.5%
+       (2) Enplaned                               758,110          4,233,349            -5.9%              -3.9%
+   (b) Commuter
+       (1) Deplaned                               380,228          2,094,046            -1.4%              1.4%
+       (2) Enplaned                               386,048          2,125,221            -0.6%              1.8%
+   (c) NonScheduled
+       (1) Deplaned                                    225               770              ---             258.1%
+       (2) Enplaned                                      0               562              ---             139.1%
+   Sub-Total Domestic Passengers                2,278,663         12,726,681            -4.3%              -2.0%
+  International
+   (d) Scheduled
+       (1) Deplaned                               206,826          1,088,122             2.6%              1.7%
+       (2) Enplaned                               226,174          1,125,725             4.5%              1.7%
+   (e) NonScheduled
+       (1) Deplaned                                      0               742          -100.0%             -42.1%
+       (2) Enplaned                                      0               670          -100.0%              14.1%
+   Sub-Total International Passengers             433,000          2,215,259             3.3%               1.7%
+            Total Passenger Traffic             2,711,663         14,941,940            -3.2%              -1.5%
+3. Air Mail (Tons)
+   (a) Domestic
+       (1) Deplaned                                    835             5,400            -9.8%             -10.9%
+       (2) Enplaned                                  1,362             7,634            76.1%              52.5%
+    (b) International
+       (1) Deplaned                                     10                60           356.3%             165.0%
+       (2) Enplaned                                    185             1,327             6.3%               0.6%
+            Total Air Mail                           2,392            14,420            27.6%              16.2%
+4. Air Cargo Traffic (Tons)
+   Domestic
+   (a) Scheduled
+       (1) Deplaned                                11,042             65,185            -6.1%              -1.5%
+       (2) Enplaned                                  9,996            57,984           -14.3%              -8.4%
+   (b) NonScheduled
+       (1) Deplaned                                    323             1,716           -61.1%             -57.6%
+       (2) Enplaned                                    343             2,112           -65.3%             -52.2%
+   International
+   (c) Scheduled
+       (1) Deplaned                                  6,120            35,784             0.1%              -6.4%
+       (2) Enplaned                                  5,307            34,997           -12.7%              -6.6%
+   (d) NonScheduled
+       (1) Deplaned                                     51               539           -81.2%             -15.7%
+       (2) Enplaned                                      0               230              ---              45.1%
+            Total Air Cargo                        33,181            198,548           -12.0%              -7.4%
+* Percentage comparisons in excess of 500% are omitted.
+                                                             Prepared By: Romanus M. Eze - Finance Unit
+
+                                                                07/31/2012
+

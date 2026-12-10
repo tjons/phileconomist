@@ -1,0 +1,26 @@
+# The generator: the phillydata binary plus the one external tool it shells
+# out to (pdftotext, from poppler-utils). The server that runs this image
+# needs no Rust toolchain and no poppler of its own.
+#
+#   docker build -t phillydata-gen -f Containerfile.gen .
+
+FROM docker.io/library/rust:1.89-slim-bookworm AS build
+WORKDIR /src
+COPY Cargo.toml Cargo.lock ./
+COPY src ./src
+COPY templates ./templates
+COPY assets ./assets
+# The cache mounts keep the crate registry and the build directory between
+# builds, so a code change recompiles only this crate.
+RUN --mount=type=cache,target=/usr/local/cargo/registry \
+    --mount=type=cache,target=/src/target \
+    cargo build --release --locked \
+    && cp target/release/phillydata /usr/local/bin/phillydata
+
+FROM docker.io/library/debian:trixie-slim
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends poppler-utils \
+    && rm -rf /var/lib/apt/lists/*
+COPY --from=build /usr/local/bin/phillydata /usr/local/bin/phillydata
+ENTRYPOINT ["phillydata"]
+CMD ["--help"]

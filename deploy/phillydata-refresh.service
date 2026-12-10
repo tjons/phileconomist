@@ -1,0 +1,40 @@
+# Runs one refresh: fetch what is due, rebuild the site, and if it changed,
+# bake it into a new nginx image and swap the running container.
+#
+# Install:
+#   sudo cp deploy/phillydata-refresh.service deploy/phillydata-refresh.timer /etc/systemd/system/
+#   sudo systemctl daemon-reload
+#   sudo systemctl enable --now phillydata-refresh.timer
+#
+# Before installing, set User, WorkingDirectory and ExecStart to the account
+# and directory this repository is checked out in. The account must be able
+# to run the container engine (for Docker, membership of the docker group).
+
+[Unit]
+Description=Refresh the Philadelphia economic data site
+Documentation=file:///opt/philly-data/README.md
+Wants=network-online.target
+After=network-online.target docker.service
+
+[Service]
+Type=oneshot
+User=phillydata
+WorkingDirectory=/opt/philly-data
+ExecStart=/opt/philly-data/deploy/refresh.sh
+
+# The container engine (docker or podman) and where the site is published.
+Environment=ENGINE=docker
+Environment=LISTEN=127.0.0.1:8080
+# Uncomment to set the page's title.
+#Environment="SITE_TITLE=Greater Philadelphia Economic Indicators"
+
+# The script exits 2 when the site was published but a source is behind.
+# That is reported on the page and in status.json; it is not a failed job.
+SuccessExitStatus=2
+
+# A first run, or a run after a new Census release, downloads about 3 GB.
+TimeoutStartSec=3h
+Nice=10
+
+# To be told when a run fails outright, name a unit that notifies you:
+#OnFailure=notify-admin@%n.service

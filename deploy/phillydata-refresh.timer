@@ -1,0 +1,14 @@
+# Twice a day. The program decides which sources are due, so most runs make
+# a handful of small requests and change nothing.
+
+[Unit]
+Description=Refresh the Philadelphia economic data site twice a day
+
+[Timer]
+OnCalendar=*-*-* 07,19:20:00
+RandomizedDelaySec=15min
+# Run at boot if a scheduled run was missed while the machine was off.
+Persistent=true
+
+[Install]
+WantedBy=timers.target
