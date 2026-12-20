@@ -109,8 +109,7 @@ pub fn household_survey_skipped(period: Period) -> bool {
 }
 
 /// What to tell readers about that month wherever it leaves a hole.
-pub const SKIPPED_MONTH_NOTE: &str =
-    "October 2025 is missing because the survey was not conducted during that month's federal government shutdown.";
+pub const SKIPPED_MONTH_NOTE: &str = "No figure for October 2025: the survey was skipped during the federal shutdown.";
 
 /// U.S. recessions as dated by the National Bureau of Economic Research:
 /// (peak month, trough month). https://www.nber.org/research/business-cycle-dating

@@ -907,36 +907,36 @@ mod tests {
         for sentence in [
             // October 2025 was not collected, so the comparison names the
             // nearest earlier month instead of saying "a year earlier".
-            "The metro area&#39;s unemployment rate was 3.8% in October 2026, below the national rate of 4.3%. In September 2025 it was 4.0%.",
-            "It has been below the national rate in each of the last 441 months for which both were published.",
-            "Employers in the metro area had 2.94 million jobs on their payrolls in October 2026, 12,000 more than a year earlier, a gain of 0.4%.",
-            "That is 2.8% above the level of February 2020, the last month before the pandemic. Across the United States, payrolls are 5.9% above it.",
-            "Counting people rather than jobs, 3.04 million of the area&#39;s residents were employed in October 2026 and about 120,000 were out of work and looking, a labor force of 3.16 million.",
-            "Manufacturers in the area employed an average of",
+            "Unemployment was 3.8% in October 2026, below the U.S. rate of 4.3%. It was 4.0% in September 2025.",
+            "It has been below the U.S. rate for 441 straight months.",
+            "The metro area had 2.94 million payroll jobs in October 2026, up 12,000 (0.4%) from a year earlier.",
+            "That&#39;s 2.8% above February 2020, just before the pandemic. U.S. jobs are 5.9% above.",
+            "In October 2026, 3.04 million residents were working and about 120,000 were looking for work.",
+            "Manufacturing averaged",
             // From the saved copies of the real files.
-            "The area&#39;s eleven counties produced $615.3 billion of goods and services in 2025. Adjusted for inflation, that was 2.2% more than in 2024; the national economy grew 2.3% over the same year.",
-            "Philadelphia County produces the largest share, 23.4%, followed by Montgomery County with 18.9%.",
-            "About 6.33 million people lived in the eleven counties on July 1, 2025, 84,100 more than on April 1, 2020 (+1.3%).",
-            "Over that time births outnumbered deaths by 25,500. Migration from abroad added a net 133,900 residents, and moves to and from the rest of the country took away a net 78,600.",
-            "Ten of the eleven counties have more residents than in 2020. Chester County grew fastest (+4.2%); Philadelphia County lost the largest share (\u{2212}1.8%).",
-            "House prices in the metro area were 4.6% higher in the third quarter of 2026 than a year earlier, by the Federal Housing Finance Agency&#39;s purchase-only index. Nationally the change was +2.5%.",
-            "Prices here are 3.9 times what they were in the first quarter of 1991; nationally they are 4.4 times.",
+            "The area&#39;s GDP was $615.3 billion in 2025. After inflation, it grew 2.2% from 2024. The U.S. grew 2.3%.",
+            "Philadelphia County produces the most (23.4%), then Montgomery County (18.9%).",
+            "About 6.33 million people lived in the area on July 1, 2025, up 84,100 (+1.3%) since April 2020.",
+            "Since then, births outnumbered deaths by 25,500. Migration from abroad added a net 133,900, and moves within the U.S. took away a net 78,600.",
+            "Ten of the eleven counties grew. Chester County grew fastest (+4.2%) and Philadelphia County shrank the most (\u{2212}1.8%).",
+            "In the third quarter of 2026, house prices were 4.6% higher than a year earlier. The U.S. change was +2.5%.",
+            "Prices are 3.9 times their level in the first quarter of 1991 (U.S.: 4.4 times).",
             // The test store holds the 2025 permits file for 2024 as well.
-            "Permits were issued for 12,900 homes in the eleven counties in 2025, the same as the 12,900 of 2024. 43.8% of them were in buildings of two or more units.",
+            "Permits were issued for 12,900 homes in 2025, the same as 12,900 in 2024. Of those, 43.8% were in buildings with two or more units.",
             // The made-up workforce splits every county's jobs evenly: two
             // of the eight age groups are 55 and older, one of two sexes.
-            "Workers 55 and older held 25.0% of the area&#39;s jobs in 2025, compared with 25.0% in 2000.",
+            "Workers 55 and older held 25.0% of jobs in 2025, the same as in 2000.",
             "Women held 50.0% of jobs in 2025.",
             // Sales run to November 2026, the last two months preliminary:
             // the total stops at September, and so does the price quoted.
-            "18,318 properties were sold in the city in the twelve months to September 2026, up from 18,174 a year earlier. The median price in September 2026 was $282,000.",
+            "In the 12 months to September 2026, 18,318 properties sold in the city, up from 18,174 a year earlier. The median price in September 2026 was $282,000.",
             // Every made-up tax brings in $10 million a month.
-            "The city collected $0.12 billion in wage, earnings and net profits taxes in the twelve months to September 2026, about the same as in the twelve months before.",
+            "The city collected $0.12 billion in wage, earnings and net profits taxes in the 12 months to September 2026, about the same as a year earlier.",
         ] {
             assert!(html.contains(sentence), "missing: {sentence}");
         }
         // The education chart shows one year's mix and no comparison.
-        assert!(html.contains("Jobs by the worker&#39;s education, 2025"));
+        assert!(html.contains("Jobs by worker education, 2025"));
         assert!(!html.contains("bachelor&#39;s degree or more, compared with"));
         // Tiles: value, change and period for each headline figure.
         for text in [
@@ -953,8 +953,8 @@ mod tests {
             "Up 16,000 from a year earlier",
             "July 1, 2025",
             "<p class=\"tile-value\">25.0%</p>",
-            "The same as in 2000",
-            "2025, share of all jobs",
+            "Same as 2000",
+            "Share of jobs, 2025",
             // The county tables: a body row, and the row for the whole.
             "<th scope=\"row\">Philadelphia, PA</th><td class=\"num\">$143.7B</td>",
             "<th scope=\"row\">All eleven counties</th><td class=\"num\">6,329,118</td>",
@@ -1086,19 +1086,15 @@ mod tests {
         let out = dir.join("public");
         build(&store, &state, &cfg(), &out).unwrap();
         let html = fs::read_to_string(out.join("index.html")).unwrap();
-        assert!(
-            html.contains(
-                "The metro area&#39;s unemployment rate was 3.6% in October 2026, not adjusted for the season."
-            )
-        );
-        assert!(html.contains("Percent of the labor force, not seasonally adjusted, monthly"));
+        assert!(html.contains("Unemployment was 3.6% in October 2026 (not seasonally adjusted)."));
+        assert!(html.contains("Percent, not seasonally adjusted"));
         assert!(
             html.contains("October 2026, not seasonally adjusted"),
             "the tile says so too"
         );
         // No comparison with the national rate, which is adjusted.
         assert!(!html.contains("id=\"fig-unemployment-gap\""));
-        assert!(!html.contains("below the national rate"));
+        assert!(!html.contains("below the U.S. rate"));
         fs::remove_dir_all(&dir).unwrap();
     }
 

@@ -206,7 +206,7 @@ fn headline_tiles(ds: &Dataset) -> Vec<TileView> {
                     text: format!("United States: {}", signed_percent(us)),
                 }),
             spark: tiles::sparkline(&real, 12),
-            meta: format!("{}, from the year before, adjusted for inflation", latest.p.label()),
+            meta: format!("{} vs. {}", latest.p.label(), latest.p.years_back(1).label()),
         });
     }
 
@@ -241,7 +241,7 @@ fn headline_tiles(ds: &Dataset) -> Vec<TileView> {
                     return tiles::DeltaView {
                         arrow: "flat",
                         tone: "neutral",
-                        text: format!("The same as in {from}"),
+                        text: format!("Same as {from}"),
                     };
                 }
                 tiles::DeltaView {
@@ -251,11 +251,11 @@ fn headline_tiles(ds: &Dataset) -> Vec<TileView> {
                 }
             });
         out.push(TileView {
-            label: "Jobs held by workers 55 and older".into(),
+            label: "Workers 55 and older".into(),
             value: percent(now),
             delta,
             spark: tiles::sparkline(&share, 30),
-            meta: format!("{}, share of all jobs", latest.p.label()),
+            meta: format!("Share of jobs, {}", latest.p.label()),
         });
     }
     out
@@ -376,9 +376,8 @@ fn metro_unemployment(ds: &Dataset) -> Option<(&Series, bool)> {
     }
 }
 
-const UNADJUSTED_NOTE: &str = "The seasonally adjusted figures this chart normally shows have stopped arriving, so it \
-                               shows unadjusted ones. They rise and fall with the seasons and cannot be compared \
-                               with the national rate.";
+const UNADJUSTED_NOTE: &str = "Seasonally adjusted figures are late, so this shows unadjusted ones. They swing with \
+                               the seasons and can't be compared with the U.S. rate.";
 
 fn unemployment(ds: &Dataset) -> Result<Built> {
     let Some((metro, adjusted)) = metro_unemployment(ds) else {
@@ -391,13 +390,9 @@ fn unemployment(ds: &Dataset) -> Result<Built> {
         return Ok(None);
     };
 
-    let mut text = format!(
-        "The metro area's unemployment rate was {} in {}",
-        percent(rate),
-        at.label()
-    );
+    let mut text = format!("Unemployment was {} in {}", percent(rate), at.label());
     if !adjusted {
-        text.push_str(", not adjusted for the season");
+        text.push_str(" (not seasonally adjusted)");
     }
     if let Some(national) = us.and_then(|u| u.value_at(at)) {
         let relation = if rate < national {
@@ -407,14 +402,14 @@ fn unemployment(ds: &Dataset) -> Result<Built> {
         } else {
             "the same as"
         };
-        text.push_str(&format!(", {relation} the national rate of {}", percent(national)));
+        text.push_str(&format!(", {relation} the U.S. rate of {}", percent(national)));
     }
     text.push('.');
     if let Some((base_period, base, exact)) = derive::year_earlier(metro, at) {
         if exact {
             text.push_str(&format!(" A year earlier it was {}.", percent(base)));
         } else {
-            text.push_str(&format!(" In {} it was {}.", base_period.label(), percent(base)));
+            text.push_str(&format!(" It was {} in {}.", percent(base), base_period.label()));
         }
     }
     let mut intro = vec![text];
@@ -425,7 +420,7 @@ fn unemployment(ds: &Dataset) -> Result<Built> {
         && months >= 6
     {
         second.push_str(&format!(
-            "It has been {} the national rate in each of the last {months} months for which both were published. ",
+            "It has been {} the U.S. rate for {months} straight months. ",
             if lower { "below" } else { "above" },
         ));
     }
@@ -433,7 +428,7 @@ fn unemployment(ds: &Dataset) -> Result<Built> {
         && let Some(first) = metro.obs.first()
     {
         second.push_str(&format!(
-            "Since {} it has been as low as {} ({}) and as high as {} ({}).",
+            "Since {}: low {} ({}), high {} ({}).",
             first.p.year(),
             percent(low.1),
             low.0.label(),
@@ -459,7 +454,7 @@ fn unemployment(ds: &Dataset) -> Result<Built> {
         });
         behind.push(us);
     }
-    let mut note = format!("Shaded bands are U.S. recessions. {SKIPPED_MONTH_NOTE}");
+    let mut note = format!("Shaded: U.S. recessions. {SKIPPED_MONTH_NOTE}");
     if !adjusted {
         note.push(' ');
         note.push_str(UNADJUSTED_NOTE);
@@ -470,12 +465,12 @@ fn unemployment(ds: &Dataset) -> Result<Built> {
         LineChart {
             id: "unemployment-rate",
             title: if us.is_some() {
-                "Unemployment rate, metro area and United States".into()
+                "Unemployment rate, metro area and U.S.".into()
             } else {
                 "Unemployment rate, metro area".into()
             },
             subtitle: format!(
-                "Percent of the labor force, {}, monthly",
+                "Percent, {}",
                 if adjusted {
                     "seasonally adjusted"
                 } else {
@@ -510,10 +505,10 @@ fn unemployment(ds: &Dataset) -> Result<Built> {
             figures.add(
                 LineChart {
                     id: "unemployment-gap",
-                    title: "Metro area rate minus the U.S. rate".into(),
-                    subtitle: "Percentage points. Below zero, the metro area's rate is the lower one".into(),
+                    title: "Metro rate minus U.S. rate".into(),
+                    subtitle: "Percentage points. Below zero means the metro rate is lower".into(),
                     lines: vec![Line {
-                        label: "Metro area minus United States",
+                        label: "Metro minus U.S.",
                         slot: 1,
                         series: &gap,
                     }],
@@ -524,7 +519,7 @@ fn unemployment(ds: &Dataset) -> Result<Built> {
                     zero_line: true,
                     recessions: true,
                     markers: Vec::new(),
-                    note: Some("Calculated here from the two rates in the chart above.".into()),
+                    note: None,
                     sources: sources(ds, &[metro, us]),
                     wide: true,
                 }
@@ -591,7 +586,7 @@ fn jobs(ds: &Dataset) -> Result<Built> {
     };
 
     let mut text = format!(
-        "Employers in the metro area had {} jobs on their payrolls in {}",
+        "The metro area had {} payroll jobs in {}",
         millions(count * 1000.0),
         at.label()
     );
@@ -601,17 +596,11 @@ fn jobs(ds: &Dataset) -> Result<Built> {
         if size == "0" {
             text.push_str(", about the same as a year earlier");
         } else {
-            text.push_str(&format!(
-                ", {size} {} than a year earlier",
-                if change > 0.0 { "more" } else { "fewer" }
-            ));
+            text.push_str(&format!(", {} {size}", if change > 0.0 { "up" } else { "down" }));
             if let Some(pct) = derive::pct_change(base, count) {
-                text.push_str(&format!(
-                    ", a {} of {}",
-                    if pct >= 0.0 { "gain" } else { "loss" },
-                    percent(pct.abs())
-                ));
+                text.push_str(&format!(" ({})", percent(pct.abs())));
             }
+            text.push_str(" from a year earlier");
         }
     }
     text.push('.');
@@ -625,7 +614,7 @@ fn jobs(ds: &Dataset) -> Result<Built> {
         )
     {
         intro.push(format!(
-            "That is {} {} the level of February 2020, the last month before the pandemic. Across the United States, payrolls are {} {} it.",
+            "That's {} {} February 2020, just before the pandemic. U.S. jobs are {} {}.",
             percent(metro_pct.abs()),
             side(metro_pct),
             percent(us_pct.abs()),
@@ -640,11 +629,10 @@ fn jobs(ds: &Dataset) -> Result<Built> {
         && let Some(working) = employed.value_at(p)
     {
         intro.push(format!(
-            "Counting people rather than jobs, {} of the area's residents were employed in {} and about {} were out of work and looking, a labor force of {}.",
-            millions(working),
+            "In {}, {} residents were working and about {} were looking for work.",
             p.label(),
+            millions(working),
             fmt::num(((total - working) / 1000.0).round() * 1000.0, 0),
-            millions(total),
         ));
     }
 
@@ -657,8 +645,8 @@ fn jobs(ds: &Dataset) -> Result<Built> {
         figures.add(
             LineChart {
                 id: "jobs-index",
-                title: "Payroll jobs, metro area and United States".into(),
-                subtitle: "Index, February 2020 = 100, seasonally adjusted, monthly".into(),
+                title: "Payroll jobs, metro area and U.S.".into(),
+                subtitle: "Index, February 2020 = 100, seasonally adjusted".into(),
                 lines: vec![
                     Line {
                         label: "Philadelphia metro area",
@@ -681,11 +669,7 @@ fn jobs(ds: &Dataset) -> Result<Built> {
                     period: PRE_PANDEMIC,
                     label: "February 2020".into(),
                 }],
-                note: Some(
-                    "Each line is its own job count divided by its February 2020 count, so the two can be compared \
-                     despite their difference in size. Shaded bands are U.S. recessions. The latest month is preliminary."
-                        .into(),
-                ),
+                note: Some("Shaded: U.S. recessions. The latest month is preliminary.".into()),
                 sources: sources(ds, &[metro, us]),
                 wide: true,
             }
@@ -702,8 +686,8 @@ fn jobs(ds: &Dataset) -> Result<Built> {
             figures.add(
                 LineChart {
                     id: "labor-force",
-                    title: "Labor force and employed residents, metro area".into(),
-                    subtitle: "Millions of residents, seasonally adjusted, monthly".into(),
+                    title: "Labor force and employed residents".into(),
+                    subtitle: "Millions, seasonally adjusted".into(),
                     lines: vec![
                         Line {
                             label: "Labor force",
@@ -724,9 +708,8 @@ fn jobs(ds: &Dataset) -> Result<Built> {
                     recessions: true,
                     markers: Vec::new(),
                     note: Some(format!(
-                        "The labor force is residents who are working or looking for work; the space between the lines \
-                         is the unemployed. These count people by where they live, while payroll jobs are counted by \
-                         where the job is. {SKIPPED_MONTH_NOTE}"
+                        "The gap between the lines is the unemployed. Residents are counted where they live, payroll \
+                         jobs where the work is. {SKIPPED_MONTH_NOTE}"
                     )),
                     sources: sources(ds, &[employed]),
                     wide: true,
@@ -782,7 +765,7 @@ fn industries(ds: &Dataset) -> Result<Built> {
     let mut intro = Vec::new();
     let mut figures = Figures::default();
     let all_sources = sources(ds, &[total]);
-    let combined_note = "Mining, logging and construction are published as one group for this area.";
+    let combined_note = "Mining, logging and construction are reported as one group.";
 
     // Change over the year: the same month a year apart, so the seasonal
     // pattern in unadjusted data cancels out.
@@ -798,26 +781,22 @@ fn industries(ds: &Dataset) -> Result<Built> {
     if let Some(mut changes) = changes {
         changes.sort_by(|a, b| b.1.total_cmp(&a.1));
         let (top, bottom) = (changes[0], changes[changes.len() - 1]);
-        let mut text = format!("Over the year to {}, ", at.label());
+        let mut text = format!("In the year to {}, ", at.label());
         if top.1 > 0.0 {
             text.push_str(&format!(
-                "{} added the most jobs ({})",
+                "{} added the most jobs ({}).",
                 lower_first(top.0),
                 signed_count(top.1)
             ));
             if bottom.1 < 0.0 {
-                text.push_str(&format!(
-                    " and {} lost the most ({}).",
-                    lower_first(bottom.0),
-                    signed_count(bottom.1)
-                ));
+                text.push_str(&format!(" {} lost the most ({}).", bottom.0, signed_count(bottom.1)));
             } else {
-                text.push_str(", and none of the ten industry groups lost jobs.");
+                text.push_str(" No industry lost jobs.");
             }
         } else {
             text.push_str(&format!(
-                "none of the ten industry groups added jobs; {} lost the most ({}).",
-                lower_first(bottom.0),
+                "no industry added jobs. {} lost the most ({}).",
+                bottom.0,
                 signed_count(bottom.1)
             ));
         }
@@ -827,7 +806,7 @@ fn industries(ds: &Dataset) -> Result<Built> {
             BarChart {
                 id: "industry-change",
                 title: format!("Change in jobs by industry, {} to {}", year_ago.label(), at.label()),
-                subtitle: "Jobs gained or lost, not seasonally adjusted".into(),
+                subtitle: "Not seasonally adjusted".into(),
                 category_label: "Industry",
                 categories: changes.iter().map(|c| c.0.to_string()).collect(),
                 groups: vec![BarGroup {
@@ -840,8 +819,8 @@ fn industries(ds: &Dataset) -> Result<Built> {
                 suffix: "",
                 show_sign: true,
                 note: Some(format!(
-                    "Comparing the same month a year apart keeps seasonal swings out of the picture. {combined_note} \
-                     The latest month is preliminary."
+                    "Same month a year apart, so seasonal swings cancel out. {combined_note} The latest month is \
+                     preliminary."
                 )),
                 sources: all_sources.clone(),
                 wide: false,
@@ -870,7 +849,7 @@ fn industries(ds: &Dataset) -> Result<Built> {
             let pick = |name: &str| shares.iter().find(|s| s.0 == name).copied();
             if let (Some(health), Some(factory)) = (pick("Private education and health"), pick("Manufacturing")) {
                 intro.push(format!(
-                    "Private education and health services provide {} of the area's jobs, compared with {} in {}. Manufacturing's share went from {} to {} over the same years.",
+                    "Private education and health now has {} of all jobs, compared with {} in {}. Manufacturing went from {} to {}.",
                     percent(health.2),
                     percent(health.1),
                     then.label(),
@@ -883,8 +862,8 @@ fn industries(ds: &Dataset) -> Result<Built> {
             figures.add(
                 BarChart {
                     id: "industry-share",
-                    title: format!("Share of all jobs by industry, {then_label} and {now_label}"),
-                    subtitle: "Percent of nonfarm payroll jobs, not seasonally adjusted".into(),
+                    title: format!("Share of jobs by industry, {then_label} and {now_label}"),
+                    subtitle: "Percent of payroll jobs, not seasonally adjusted".into(),
                     category_label: "Industry",
                     categories: shares.iter().map(|s| s.0.to_string()).collect(),
                     groups: vec![
@@ -924,17 +903,18 @@ fn industries(ds: &Dataset) -> Result<Built> {
             && first.p < last.p
         {
             intro.push(format!(
-                "Manufacturers in the area employed an average of {} people in {}, compared with {} in {}.",
+                "Manufacturing averaged {} jobs in {}, {} {} in {}.",
                 hundreds(last_v * 1000.0),
                 last.p.label(),
+                up_or_down(last_v, first_v),
                 hundreds(first_v * 1000.0),
                 first.p.label(),
             ));
             figures.add(
                 LineChart {
                     id: "manufacturing-jobs",
-                    title: "Manufacturing jobs, metro area".into(),
-                    subtitle: "Thousands of jobs, average of the twelve months of each year".into(),
+                    title: "Manufacturing jobs".into(),
+                    subtitle: "Thousands, yearly average".into(),
                     lines: vec![Line {
                         label: "Manufacturing jobs",
                         slot: 1,
@@ -947,10 +927,7 @@ fn industries(ds: &Dataset) -> Result<Built> {
                     zero_line: false,
                     recessions: false,
                     markers: Vec::new(),
-                    note: Some(
-                        "Averaged here from the monthly figures; a year appears once all twelve of its months are published."
-                            .into(),
-                    ),
+                    note: Some("A year appears once all twelve months are out.".into()),
                     sources: sources(ds, &[factory.series]),
                     wide: true,
                 }
@@ -1093,32 +1070,31 @@ fn spotlight(ds: &Dataset) -> Option<(String, TableFigure<'static>)> {
 
     let pick = |name: &str| headline.iter().find(|h| h.0 == name).map(|h| h.1);
     let intro = format!(
-        "A separate count of private employers puts at least {} people in the area's hospitals and at least {} in its colleges and universities in {}; \"at least\" because the figure is withheld for some counties.",
+        "In {}, private hospitals employed at least {} people and private colleges and universities at least {}. Some counties' figures are withheld, so the real totals are higher.",
+        year.label(),
         hundreds(pick("Hospitals")?),
         hundreds(pick("Colleges and universities")?),
-        year.label(),
     );
 
     let change_heading: &'static str = Box::leak(format!("Change in jobs since {}", first.label()).into_boxed_str());
     let table = TableFigure {
         id: "industry-spotlight",
         title: format!("Hospitals, universities and life sciences, {}", year.label()),
-        subtitle: "Private employers in the eleven counties, annual averages".into(),
+        subtitle: "Private employers, yearly averages".into(),
         columns: vec![
             "Industry",
             "Establishments",
             "Jobs",
             "Counties counted",
-            "Average annual pay",
+            "Average pay",
             change_heading,
         ],
         rows,
         total: None,
         note: Some(format!(
-            "Where one or two employers dominate an industry in a county, the Bureau of Labor Statistics withholds that \
-             county's jobs and wages so that no employer can be identified. Jobs and pay here are for the counties counted, \
-             so they understate the area; establishments are published for all {total_counties}. The change since {} \
-             compares only counties published in both years. Public hospitals and universities are not included.",
+            "BLS withholds a county's jobs and pay where one or two employers dominate, so those columns cover only the \
+             counties counted. Establishments cover all {total_counties}. The change since {} uses counties published \
+             in both years. Public hospitals and universities are left out.",
             first.label()
         )),
         sources: by_county(ds, &format!("qcew.{}.estabs", qcew::INDUSTRIES[0].key))
@@ -1159,25 +1135,20 @@ fn output(ds: &Dataset) -> Result<Built> {
     let growth = |s: &Series| derive::pct_change(s.value_at(before)?, s.value_at(at)?);
     let dollars_of = chained_year(&real_by[0].1.unit).unwrap_or("constant");
 
-    let mut text = format!(
-        "The area's eleven counties produced {} of goods and services in {}.",
-        billions(level),
-        at.label()
-    );
+    let mut text = format!("The area's GDP was {} in {}.", billions(level), at.label());
     if let Some(g) = growth(&real) {
         text.push_str(&format!(
-            " Adjusted for inflation, that was {} {} than in {}",
+            " After inflation, it {} {} from {}.",
+            if g >= 0.0 { "grew" } else { "shrank" },
             percent(g.abs()),
-            if g >= 0.0 { "more" } else { "less" },
             before.label()
         ));
-        match ds.get("gdp.real.us").and_then(growth) {
-            Some(us) => text.push_str(&format!(
-                "; the national economy {} {} over the same year.",
+        if let Some(us) = ds.get("gdp.real.us").and_then(growth) {
+            text.push_str(&format!(
+                " The U.S. {} {}.",
                 if us >= 0.0 { "grew" } else { "shrank" },
                 percent(us.abs())
-            )),
-            None => text.push('.'),
+            ));
         }
     }
     let mut intro = vec![text];
@@ -1194,14 +1165,14 @@ fn output(ds: &Dataset) -> Result<Built> {
         && let Some(rate) = derive::annual_growth(then, now, at.year() - first_obs.p.year())
     {
         second.push_str(&format!(
-            "Since {} the area's inflation-adjusted output has grown by an average of {} a year. ",
+            "Since {}, real growth has averaged {} a year. ",
             first_obs.p.label(),
             percent(rate)
         ));
     }
     if shares.len() >= 2 {
         second.push_str(&format!(
-            "{} County produces the largest share, {}, followed by {} County with {}.",
+            "{} County produces the most ({}), then {} County ({}).",
             shares[0].0.name,
             percent(shares[0].1),
             shares[1].0.name,
@@ -1212,10 +1183,8 @@ fn output(ds: &Dataset) -> Result<Built> {
         intro.push(second.trim_end().to_string());
     }
 
-    let additive_note = "The metro figure is the sum of its eleven counties, because the Bureau of Economic Analysis \
-                         no longer publishes one for metropolitan areas. Inflation-adjusted county figures are not \
-                         strictly additive, so the inflation-adjusted total is a close approximation rather than an \
-                         official figure.";
+    let additive_note = "The metro total is the sum of its counties, since BEA no longer publishes one. After \
+                         inflation, county figures don't add up exactly, so the total is an estimate.";
 
     let mut figures = Figures::default();
     let real_billions = derive::map(&real, "gdp.real.billions", "Real GDP", "billions of dollars", |v| {
@@ -1224,8 +1193,8 @@ fn output(ds: &Dataset) -> Result<Built> {
     figures.add(
         LineChart {
             id: "real-gdp",
-            title: "Real gross domestic product, metro area".into(),
-            subtitle: format!("Billions of chained {dollars_of} dollars, annual"),
+            title: "Real GDP, metro area".into(),
+            subtitle: format!("Billions of {dollars_of} dollars"),
             lines: vec![Line {
                 label: "Real GDP",
                 slot: 1,
@@ -1275,14 +1244,14 @@ fn output(ds: &Dataset) -> Result<Built> {
             Box::leak(format!("Real growth, {} to {}", before.label(), at.label()).into_boxed_str());
         figures.add_table(&TableFigure {
             id: "gdp-by-county",
-            title: format!("Gross domestic product by county, {}", at.label()),
-            subtitle: "Current dollars; growth is adjusted for inflation".into(),
+            title: format!("GDP by county, {}", at.label()),
+            subtitle: "GDP in current dollars. Growth is after inflation".into(),
             columns: vec![
                 "County",
                 "GDP",
-                "Share of the area",
+                "Share of area",
                 one_year,
-                "Real growth per year since 2020",
+                "Real growth a year since 2020",
             ],
             rows,
             total: Some(vec![
@@ -1292,7 +1261,7 @@ fn output(ds: &Dataset) -> Result<Built> {
                 opt_pct(growth(&real)),
                 opt_pct(growth_since(&real)),
             ]),
-            note: Some("Growth for all eleven counties is calculated from the summed county figures.".into()),
+            note: None,
             sources: sources(ds, &[current_by[0].1]),
             wide: true,
         })?;
@@ -1339,18 +1308,18 @@ fn people(ds: &Dataset) -> Result<Built> {
     let change = now - base;
 
     let mut text = format!(
-        "About {} people lived in the eleven counties on July 1, {}",
+        "About {} people lived in the area on July 1, {}",
         millions(now),
         at.label()
     );
     if let Some(pct) = derive::pct_change(base, now) {
         let size = hundreds(change.abs());
         if size == "0" {
-            text.push_str(&format!(", about as many as on April 1, {base_year}."));
+            text.push_str(&format!(", about the same as in April {base_year}."));
         } else {
             text.push_str(&format!(
-                ", {size} {} than on April 1, {base_year} ({}).",
-                if change > 0.0 { "more" } else { "fewer" },
+                ", {} {size} ({}) since April {base_year}.",
+                if change > 0.0 { "up" } else { "down" },
                 signed_percent(pct)
             ));
         }
@@ -1360,7 +1329,7 @@ fn people(ds: &Dataset) -> Result<Built> {
     let mut intro = vec![text];
 
     intro.push(format!(
-        "Over that time {} by {}. Migration from abroad {} a net {} residents, and moves to and from the rest of the country {} a net {}.",
+        "Since then, {} by {}. Migration from abroad {} a net {}, and moves within the U.S. {} a net {}.",
         if natural >= 0.0 {
             "births outnumbered deaths"
         } else {
@@ -1388,13 +1357,13 @@ fn people(ds: &Dataset) -> Result<Built> {
             format!("{} of the eleven counties", count_word(grew))
         };
         let mut third = format!(
-            "{who} have more residents than in {base_year}. {} County grew fastest ({})",
+            "{who} grew. {} County grew fastest ({})",
             top.0.name,
             signed_percent(top.1)
         );
         if bottom.1 < 0.0 {
             third.push_str(&format!(
-                "; {} County lost the largest share ({}).",
+                " and {} County shrank the most ({}).",
                 bottom.0.name,
                 signed_percent(bottom.1)
             ));
@@ -1410,7 +1379,7 @@ fn people(ds: &Dataset) -> Result<Built> {
         LineChart {
             id: "population",
             title: "Population, metro area".into(),
-            subtitle: "Millions of residents on July 1 of each year".into(),
+            subtitle: "Millions, on July 1 of each year".into(),
             lines: vec![Line {
                 label: "Population",
                 slot: 1,
@@ -1423,9 +1392,7 @@ fn people(ds: &Dataset) -> Result<Built> {
             zero_line: false,
             recessions: false,
             markers: Vec::new(),
-            note: Some(
-                "Estimates are revised each year, so earlier years can differ from what was first published.".into(),
-            ),
+            note: Some("Estimates are revised every year.".into()),
             sources: sources(ds, &[pop_by[0].1]),
             wide: false,
         }
@@ -1450,7 +1417,7 @@ fn people(ds: &Dataset) -> Result<Built> {
         figures.add(
             ColumnChart {
                 id: "population-change",
-                title: "Why the population is changing, metro area".into(),
+                title: "Why the population changed".into(),
                 subtitle: "People added or lost in the year to July 1".into(),
                 periods: years.clone(),
                 layers: vec![
@@ -1470,16 +1437,12 @@ fn people(ds: &Dataset) -> Result<Built> {
                         values: yearly(&domestic_by),
                     },
                 ],
-                total_label: Some("All three together"),
+                total_label: Some("Sum of all three"),
                 decimals: 0,
                 prefix: "",
                 suffix: "",
                 show_sign: true,
-                note: Some(
-                    "A layer below zero is a loss. The three do not add up exactly to the change in population: \
-                     the estimates include a small unexplained residual."
-                        .into(),
-                ),
+                note: Some("Below zero is a loss. The three parts don't add up exactly to the total change.".into()),
                 sources: sources(ds, &[natural_by[0].1]),
                 wide: false,
             }
@@ -1511,12 +1474,12 @@ fn people(ds: &Dataset) -> Result<Built> {
         let change_heading: &'static str = Box::leak(format!("Change since {base_year}").into_boxed_str());
         figures.add_table(&TableFigure {
             id: "population-by-county",
-            title: format!("Population and its change by county, April {base_year} to July {}", at.label()),
-            subtitle: "Residents, and the parts of the change over the whole span".into(),
+            title: format!("Population by county, April {base_year} to July {}", at.label()),
+            subtitle: "Residents, and what drove the change".into(),
             columns: vec![
                 "County",
                 pop_heading,
-                "Share of the area",
+                "Share of area",
                 change_heading,
                 "Percent change",
                 "Births minus deaths",
@@ -1534,10 +1497,7 @@ fn people(ds: &Dataset) -> Result<Built> {
                 Cell::change(intl),
                 Cell::change(domestic),
             ]),
-            note: Some(
-                "A move from one of these counties to another counts as migration for both counties and cancels out in the total."
-                    .into(),
-            ),
+            note: Some("Moves between these counties count for both, and cancel out in the total.".into()),
             sources: sources(ds, &[pop_by[0].1]),
             wide: true,
         })?;
@@ -1566,13 +1526,13 @@ fn housing(ds: &Dataset) -> Result<Built> {
         let over_year = |s: &Series| derive::pct_change(s.value_at(at.years_back(1))?, s.value_at(at)?);
         if let Some(change) = over_year(metro) {
             let mut text = format!(
-                "House prices in the metro area were {} {} in the {} than a year earlier, by the Federal Housing Finance Agency's purchase-only index.",
+                "In the {}, house prices were {} {} than a year earlier.",
+                quarter_words(at),
                 percent(change.abs()),
                 if change >= 0.0 { "higher" } else { "lower" },
-                quarter_words(at)
             );
             if let Some(national) = over_year(us) {
-                text.push_str(&format!(" Nationally the change was {}.", signed_percent(national)));
+                text.push_str(&format!(" The U.S. change was {}.", signed_percent(national)));
             }
             intro.push(text);
         }
@@ -1582,7 +1542,7 @@ fn housing(ds: &Dataset) -> Result<Built> {
             && us_start > 0.0
         {
             intro.push(format!(
-                "Prices here are {} times what they were in the {}; nationally they are {} times.",
+                "Prices are {} times their level in the {} (U.S.: {} times).",
                 fmt::num(index / start, 1),
                 quarter_words(first.p),
                 fmt::num(us_now / us_start, 1)
@@ -1592,8 +1552,8 @@ fn housing(ds: &Dataset) -> Result<Built> {
         figures.add(
             LineChart {
                 id: "house-prices",
-                title: "House prices, metro area and United States".into(),
-                subtitle: "Purchase-only index, first quarter of 1991 = 100, not seasonally adjusted, quarterly".into(),
+                title: "House prices, metro area and U.S.".into(),
+                subtitle: "Index, first quarter of 1991 = 100, not seasonally adjusted".into(),
                 lines: vec![
                     Line {
                         label: "Philadelphia metro area",
@@ -1614,8 +1574,7 @@ fn housing(ds: &Dataset) -> Result<Built> {
                 recessions: true,
                 markers: Vec::new(),
                 note: Some(
-                    "The index follows repeat sales of the same houses bought with mortgages that Fannie Mae or \
-                     Freddie Mac acquired. Shaded bands are U.S. recessions."
+                    "Tracks repeat sales of homes with Fannie Mae or Freddie Mac mortgages. Shaded: U.S. recessions."
                         .into(),
                 ),
                 sources: sources(ds, &[metro]),
@@ -1630,8 +1589,8 @@ fn housing(ds: &Dataset) -> Result<Built> {
             figures.add(
                 LineChart {
                     id: "house-price-change",
-                    title: "Change in house prices over the year".into(),
-                    subtitle: "Percent change from the same quarter a year earlier".into(),
+                    title: "House prices, change from a year earlier".into(),
+                    subtitle: "Percent".into(),
                     lines: vec![
                         Line {
                             label: "Philadelphia metro area",
@@ -1651,7 +1610,7 @@ fn housing(ds: &Dataset) -> Result<Built> {
                     zero_line: true,
                     recessions: true,
                     markers: Vec::new(),
-                    note: Some("Calculated here from the index in the chart above.".into()),
+                    note: None,
                     sources: sources(ds, &[metro]),
                     wide: true,
                 }
@@ -1669,16 +1628,12 @@ fn housing(ds: &Dataset) -> Result<Built> {
         && let (Some(houses), Some(flats)) = (single.value_at(at), multi.value_at(at))
     {
         let total = houses + flats;
-        let mut text = format!(
-            "Permits were issued for {} homes in the eleven counties in {}",
-            fmt::num(total, 0),
-            at.label()
-        );
+        let mut text = format!("Permits were issued for {} homes in {}", fmt::num(total, 0), at.label());
         let before = at.years_back(1);
         if let (Some(h), Some(f)) = (single.value_at(before), multi.value_at(before)) {
             let earlier = h + f;
             text.push_str(&format!(
-                ", {} the {} of {}",
+                ", {} {} in {}",
                 if total > earlier {
                     "up from"
                 } else if total < earlier {
@@ -1693,7 +1648,7 @@ fn housing(ds: &Dataset) -> Result<Built> {
         text.push('.');
         if total > 0.0 {
             text.push_str(&format!(
-                " {} of them were in buildings of two or more units.",
+                " Of those, {} were in buildings with two or more units.",
                 percent(flats / total * 100.0)
             ));
         }
@@ -1721,7 +1676,7 @@ fn housing(ds: &Dataset) -> Result<Built> {
                 && peak > median * 1.75
             {
                 spike_note = format!(
-                    " The {} peak is not an error: {} County alone accounts for {} of that year's {} homes.",
+                    " The {} spike is real: {} County alone had {} of the {}.",
                     peak_year.label(),
                     county.name,
                     fmt::num(units, 0),
@@ -1733,16 +1688,16 @@ fn housing(ds: &Dataset) -> Result<Built> {
         figures.add(
             ColumnChart {
                 id: "housing-permits",
-                title: "Housing units authorized by building permits, metro area".into(),
-                subtitle: "Homes per year, by the kind of building".into(),
+                title: "Homes authorized by building permits".into(),
+                subtitle: "Homes a year, by type of building".into(),
                 layers: vec![
                     Layer {
-                        label: "Single-family houses",
+                        label: "Single-family",
                         slot: 1,
                         values: periods.iter().map(|&p| single.value_at(p)).collect(),
                     },
                     Layer {
-                        label: "In buildings of two or more units",
+                        label: "Two or more units",
                         slot: 2,
                         values: periods.iter().map(|&p| multi.value_at(p)).collect(),
                     },
@@ -1754,9 +1709,8 @@ fn housing(ds: &Dataset) -> Result<Built> {
                 suffix: "",
                 show_sign: false,
                 note: Some(format!(
-                    "A permit authorizes construction; not every permitted home is built, and those that are take \
-                     a year or more to finish. Figures include the Census Bureau's estimates for permit offices \
-                     that did not report.{spike_note}"
+                    "Not every permitted home gets built. Includes Census estimates for offices that didn't \
+                     report.{spike_note}"
                 )),
                 sources: sources(ds, &[single_by[0].1]),
                 wide: true,
@@ -1784,14 +1738,14 @@ fn housing(ds: &Dataset) -> Result<Built> {
         if !rows.is_empty() {
             figures.add_table(&TableFigure {
                 id: "permits-by-county",
-                title: format!("Housing units authorized by county, {}", at.label()),
-                subtitle: "Homes for which building permits were issued".into(),
+                title: format!("Homes authorized by county, {}", at.label()),
+                subtitle: "Homes with building permits issued".into(),
                 columns: vec![
                     "County",
                     "All homes",
-                    "Single-family houses",
-                    "In buildings of two or more units",
-                    "Share of the area",
+                    "Single-family",
+                    "Two or more units",
+                    "Share of area",
                 ],
                 rows: rows.into_iter().map(|r| r.1).collect(),
                 total: Some(vec![
@@ -1824,9 +1778,8 @@ fn housing(ds: &Dataset) -> Result<Built> {
 
 // --- Jobs by county and the workforce (QWI) --------------------------------
 
-const QWI_NOTE: &str = "These figures count jobs, not people: someone with two jobs is counted twice. They cover \
-                        employers in the unemployment insurance system, with state and local government, and leave \
-                        out federal jobs and the self-employed. A job is counted in the county where the work is.";
+const QWI_NOTE: &str = "Counts jobs, not people, in the county where the work is. Leaves out federal jobs and the \
+                        self-employed.";
 
 /// The year the workforce comparisons start from: the first with every
 /// county on file is 1999, and 2000 is the round number after it.
@@ -1869,12 +1822,12 @@ fn jobs_by_county(ds: &Dataset) -> Option<TableFigure<'static>> {
     let base_heading: &'static str = Box::leak(format!("Change since {}", WORKFORCE_BASE.label()).into_boxed_str());
     Some(TableFigure {
         id: "jobs-by-county",
-        title: format!("Jobs by county of work, {}", at.label()),
-        subtitle: "Average over the year of jobs held at the start of each quarter".into(),
+        title: format!("Jobs by county, {}", at.label()),
+        subtitle: "Yearly average".into(),
         columns: vec![
             "County",
             jobs_heading,
-            "Share of the area",
+            "Share of area",
             base_heading,
             "Change since 2019",
         ],
@@ -1886,9 +1839,7 @@ fn jobs_by_county(ds: &Dataset) -> Option<TableFigure<'static>> {
             cell(change(&total, WORKFORCE_BASE)),
             cell(change(&total, before)),
         ]),
-        note: Some(format!(
-            "{QWI_NOTE} That makes the total here differ from the payroll survey's count above."
-        )),
+        note: Some(format!("{QWI_NOTE} So the total differs from the payroll count above.")),
         sources: sources(ds, &[counties[0].1]),
         wide: true,
     })
@@ -1930,10 +1881,15 @@ fn workforce(ds: &Dataset) -> Result<Built> {
     if let Some(share) = older_worker_share(ds)
         && let (Some(then), Some(now)) = (share.value_at(base), share.value_at(at))
     {
+        // Compared as shown, so two shares that round alike read as the same.
+        let (now_text, then_text) = (percent(now), percent(then));
+        let versus = if now_text == then_text {
+            format!("the same as in {base_label}")
+        } else {
+            format!("{} {then_text} in {base_label}", up_or_down(now, then))
+        };
         intro.push(format!(
-            "Workers 55 and older held {} of the area's jobs in {at_label}, compared with {} in {base_label}.",
-            percent(now),
-            percent(then)
+            "Workers 55 and older held {now_text} of jobs in {at_label}, {versus}."
         ));
     }
 
@@ -1942,8 +1898,8 @@ fn workforce(ds: &Dataset) -> Result<Built> {
         figures.add(
             BarChart {
                 id: "jobs-by-age",
-                title: format!("Jobs by the age of the worker, {base_label} and {at_label}"),
-                subtitle: "Jobs, average over the year".into(),
+                title: format!("Jobs by worker age, {base_label} and {at_label}"),
+                subtitle: "Yearly average".into(),
                 category_label: "Age",
                 categories: ages.iter().map(|(label, _)| (*label).to_string()).collect(),
                 groups: vec![
@@ -1986,7 +1942,7 @@ fn workforce(ds: &Dataset) -> Result<Built> {
             figures.add(
                 BarChart {
                     id: "jobs-by-education",
-                    title: format!("Jobs by the worker's education, {at_label}"),
+                    title: format!("Jobs by worker education, {at_label}"),
                     subtitle: "Share of jobs held by workers 25 and older".into(),
                     category_label: "Education",
                     categories: levels.iter().map(|(label, _)| (*label).to_string()).collect(),
@@ -2000,10 +1956,8 @@ fn workforce(ds: &Dataset) -> Result<Built> {
                     suffix: "%",
                     show_sign: false,
                     note: Some(
-                        "Education is not collected with the job records. For most workers the Census Bureau \
-                         estimates it from their other characteristics, and those estimates do not keep up with \
-                         the rise in schooling over time. Read this for the rough mix, and not against other \
-                         years or other surveys."
+                        "Education is mostly estimated by the Census Bureau, not reported, and the estimates lag \
+                         the rise in schooling. Treat it as a rough mix, and don't compare years."
                             .into(),
                     ),
                     sources: links.clone(),
@@ -2024,7 +1978,7 @@ fn workforce(ds: &Dataset) -> Result<Built> {
             figures.add(
                 BarChart {
                     id: "jobs-by-race",
-                    title: format!("Change in jobs by the worker's race, {base_label} to {at_label}"),
+                    title: format!("Change in jobs by worker race, {base_label} to {at_label}"),
                     subtitle: "Jobs gained or lost".into(),
                     category_label: "Race",
                     categories: changes.iter().map(|c| c.0.to_string()).collect(),
@@ -2037,11 +1991,7 @@ fn workforce(ds: &Dataset) -> Result<Built> {
                     prefix: "",
                     suffix: "",
                     show_sign: true,
-                    note: Some(
-                        "Race is one answer per worker; workers of Hispanic or Latino origin may be of any race \
-                         and are not shown separately here."
-                            .into(),
-                    ),
+                    note: Some("Hispanic or Latino workers can be of any race and aren't shown separately.".into()),
                     sources: links.clone(),
                     wide: false,
                 }
@@ -2069,8 +2019,8 @@ fn workforce(ds: &Dataset) -> Result<Built> {
             figures.add(
                 LineChart {
                     id: "jobs-by-sex",
-                    title: "Jobs held by women and by men, metro area".into(),
-                    subtitle: "Thousands of jobs, average over the year".into(),
+                    title: "Jobs held by women and men".into(),
+                    subtitle: "Thousands, yearly average".into(),
                     lines: vec![
                         Line {
                             label: "Women",
@@ -2199,14 +2149,9 @@ fn worked_out_note(series: &Series) -> String {
         return String::new();
     }
     format!(
-        " The airport's report for {} could not be read, so {} worked out from the year-to-date totals in the \
-         reports either side.",
+        " {} {} estimated from the reports either side.",
         listed(&months),
-        if months.len() == 1 {
-            "that month is"
-        } else {
-            "those months are"
-        }
+        if months.len() == 1 { "is" } else { "are" }
     )
 }
 
@@ -2229,9 +2174,9 @@ fn city_and_region(ds: &Dataset) -> Result<Built> {
         && let Some((latest, now)) = current.latest().and_then(|o| o.v.map(|v| (o.p, v)))
     {
         let mut text = format!(
-            "In {}, the Philadelphia Fed's index of current manufacturing activity in the region was {}",
-            latest.label(),
+            "The Philadelphia Fed's manufacturing index was {} in {}",
             fmt::num(now, 1),
+            latest.label(),
         );
         if let Some((prev, before)) = current.latest_before(latest).and_then(|o| o.v.map(|v| (o.p, v))) {
             // Within one year the month alone reads better: "down from 20.9 in October".
@@ -2245,31 +2190,31 @@ fn city_and_region(ds: &Dataset) -> Result<Built> {
                 fmt::num(before, 1)
             ));
         }
-        text.push_str(". A reading above zero means more manufacturers reported growth than reported decline.");
+        text.push_str(". Above zero means more firms saw growth than decline.");
         if let Some(outlook) = future.value_at(latest) {
             text.push_str(&format!(
-                " Asked about six months from now, the same firms produced a reading of {}.",
+                " Their outlook for six months ahead: {}.",
                 fmt::num(outlook, 1)
             ));
         }
+        intro.push(text);
         if let (Some(firm), Some(region)) = (ds.get("nbos.gabndif"), ds.get("nbos.garbndif"))
             && let Some((p, own)) = firm.latest().and_then(|o| o.v.map(|v| (o.p, v)))
             && let Some(around) = region.value_at(p)
         {
-            text.push_str(&format!(
-                " Service-sector firms, asked the same way in {}, put activity at their own businesses at {} and in the region at {}.",
-                p.label(),
+            intro.push(format!(
+                "Service firms rated their own business at {} and the region at {} in {}.",
                 fmt::num(own, 1),
-                fmt::num(around, 1)
+                fmt::num(around, 1),
+                p.label(),
             ));
         }
-        intro.push(text);
 
         figures.add(
             LineChart {
                 id: "mbos-activity",
-                title: "Manufacturing activity, Third Federal Reserve District".into(),
-                subtitle: "Diffusion index, seasonally adjusted, monthly".into(),
+                title: "Manufacturing activity, Philadelphia Fed district".into(),
+                subtitle: "Diffusion index, seasonally adjusted".into(),
                 lines: vec![
                     Line {
                         label: "Current activity",
@@ -2290,9 +2235,8 @@ fn city_and_region(ds: &Dataset) -> Result<Built> {
                 recessions: true,
                 markers: Vec::new(),
                 note: Some(
-                    "The index is the share of firms reporting an increase minus the share reporting a decrease. \
-                     Shaded bands are U.S. recessions. The district covers eastern and central Pennsylvania, \
-                     southern New Jersey and Delaware."
+                    "Share of firms reporting an increase minus share reporting a decrease. The district is eastern \
+                     and central Pennsylvania, southern New Jersey and Delaware. Shaded: U.S. recessions."
                         .into(),
                 ),
                 sources: sources(ds, &[current]),
@@ -2308,16 +2252,16 @@ fn city_and_region(ds: &Dataset) -> Result<Built> {
         figures.add(
             LineChart {
                 id: "nbos-activity",
-                title: "Service-sector activity, Third Federal Reserve District".into(),
-                subtitle: "Diffusion index, seasonally adjusted, monthly".into(),
+                title: "Service-sector activity, Philadelphia Fed district".into(),
+                subtitle: "Diffusion index, seasonally adjusted".into(),
                 lines: vec![
                     Line {
-                        label: "At the firm",
+                        label: "Own business",
                         slot: 1,
                         series: firm,
                     },
                     Line {
-                        label: "In the region, as firms see it",
+                        label: "Region",
                         slot: 2,
                         series: region,
                     },
@@ -2329,11 +2273,7 @@ fn city_and_region(ds: &Dataset) -> Result<Built> {
                 zero_line: true,
                 recessions: true,
                 markers: Vec::new(),
-                note: Some(
-                    "From the Nonmanufacturing Business Outlook Survey, which began in 2011. Firms are asked about \
-                     their own business and, separately, about business in the region."
-                        .into(),
-                ),
+                note: Some("Firms rate their own business and the region separately. The survey began in 2011.".into()),
                 sources: sources(ds, &[firm]),
                 wide: false,
             }
@@ -2371,8 +2311,8 @@ fn city_and_region(ds: &Dataset) -> Result<Built> {
         figures.add(
             LineChart {
                 id: "state-indexes",
-                title: "Economic activity in the area's three states".into(),
-                subtitle: "Philadelphia Fed coincident index, set here to February 2020 = 100, monthly".into(),
+                title: "Economic activity in the three states".into(),
+                subtitle: "Philadelphia Fed coincident index, February 2020 = 100".into(),
                 lines,
                 from: Some(Period::Month { year: 2005, month: 1 }),
                 decimals: 1,
@@ -2382,8 +2322,8 @@ fn city_and_region(ds: &Dataset) -> Result<Built> {
                 recessions: true,
                 markers: Vec::new(),
                 note: Some(
-                    "Each state's index combines payroll jobs, hours worked in manufacturing, the unemployment \
-                     rate and wages. They cover whole states, not just the counties in the metro area."
+                    "Combines jobs, factory hours, unemployment and wages. Covers whole states, not just the metro \
+                     area."
                         .into(),
                 ),
                 sources: first_source.map(|s| sources(ds, &[s])).unwrap_or_default(),
@@ -2398,13 +2338,13 @@ fn city_and_region(ds: &Dataset) -> Result<Built> {
         && let Some((p, now, before)) = twelve_months(permits)
     {
         let mut text = format!(
-            "In the twelve months to {}, the city issued {} permits for new buildings",
-            p.label(),
-            fmt::num(now, 0)
+            "The city issued {} permits for new buildings in the 12 months to {}",
+            fmt::num(now, 0),
+            p.label()
         );
         if let Some(before) = before {
             text.push_str(&format!(
-                ", {} {} in the twelve months before",
+                ", {} {} a year earlier",
                 up_or_down(now, before),
                 fmt::num(before, 0)
             ));
@@ -2414,7 +2354,7 @@ fn city_and_region(ds: &Dataset) -> Result<Built> {
             && let Some((_, issued, _)) = twelve_months(licences)
         {
             text.push_str(&format!(
-                " It issued {} new commercial activity licences, which a business needs before it can operate.",
+                " It also issued {} new business licences.",
                 fmt::num(issued, 0)
             ));
         }
@@ -2423,7 +2363,7 @@ fn city_and_region(ds: &Dataset) -> Result<Built> {
             ds,
             "city-permits",
             "Permits for new buildings, City of Philadelphia",
-            "Permits issued, running twelve-month total",
+            "Permits, 12-month total",
             "New-construction permits",
             permits,
             1.0,
@@ -2431,10 +2371,8 @@ fn city_and_region(ds: &Dataset) -> Result<Built> {
             "",
             "",
             Some(
-                "Each point is the total for the twelve months ending then, which takes the seasons out. The peak \
-                 at the end of 2021 is builders securing permits before the city's ten-year tax abatement for new \
-                 homes was scaled back on January 1, 2022; that one month stays in the total for a year. Shaded \
-                 bands are U.S. recessions."
+                "The late-2021 spike is builders rushing to beat a cut to the city's 10-year tax abatement on \
+                 January 1, 2022. Shaded: U.S. recessions."
                     .into(),
             ),
         )? {
@@ -2446,14 +2384,14 @@ fn city_and_region(ds: &Dataset) -> Result<Built> {
             ds,
             "city-licences",
             "New commercial activity licences, City of Philadelphia",
-            "Licences issued, running twelve-month total",
+            "Licences, 12-month total",
             "New licences",
             licences,
             1.0,
             0,
             "",
             "",
-            Some("A commercial activity licence is required of anyone doing business in the city, so new ones roughly track new businesses.".into()),
+            Some("Every business in the city needs one, so new licences roughly track new businesses.".into()),
         )?
     {
         figures.add(chart);
@@ -2468,9 +2406,9 @@ fn city_and_region(ds: &Dataset) -> Result<Built> {
         && let Some((p, sold, before)) = twelve_months(sales)
     {
         let mut text = format!(
-            "{} properties were sold in the city in the twelve months to {}",
-            fmt::num(sold, 0),
-            p.label()
+            "In the 12 months to {}, {} properties sold in the city",
+            p.label(),
+            fmt::num(sold, 0)
         );
         if let Some(before) = before {
             text.push_str(&format!(
@@ -2489,15 +2427,13 @@ fn city_and_region(ds: &Dataset) -> Result<Built> {
             text.push('.');
         }
         intro.push(text);
-        let sales_note = "A sale here is a deed for one property at a price of $10,000 or more, counted in the month \
-                          the deed is dated. Transfers for a nominal sum, sheriff's deeds and deeds covering several \
-                          properties are left out. Deeds take weeks to reach the record, so the total stops before \
-                          the newest months, which are still filling in.";
+        let sales_note = "Counts single-property sales of $10,000 or more, by the date on the deed. The newest months \
+                          are left out until the records catch up.";
         if let Some(chart) = twelve_month_chart(
             ds,
             "city-sales",
             "Property sales, City of Philadelphia",
-            "Sales by the date on the deed, running twelve-month total",
+            "Sales, 12-month total",
             "Sales",
             sales,
             1.0,
@@ -2519,7 +2455,7 @@ fn city_and_region(ds: &Dataset) -> Result<Built> {
             LineChart {
                 id: "city-sale-price",
                 title: "Median sale price, City of Philadelphia".into(),
-                subtitle: "Thousands of dollars, by the month on the deed".into(),
+                subtitle: "Thousands of dollars".into(),
                 lines: vec![Line {
                     label: "Median price",
                     slot: 1,
@@ -2533,9 +2469,8 @@ fn city_and_region(ds: &Dataset) -> Result<Built> {
                 recessions: true,
                 markers: Vec::new(),
                 note: Some(
-                    "The median of all sales dated in the month, of every kind of property. It moves with the mix \
-                     of what sold as well as with prices, so it is rougher than the house price index above. The \
-                     two newest months rest on the deeds recorded so far."
+                    "All property types. It shifts with the mix of what sold, so it's rougher than the house price \
+                     index. The two newest months are incomplete."
                         .into(),
                 ),
                 sources: sources(ds, &[price]),
@@ -2556,28 +2491,40 @@ fn city_and_region(ds: &Dataset) -> Result<Built> {
         && let Some(bus) = ds.get("septa.bus")
         && let Some((p, riders)) = bus.latest().and_then(|o| o.v.map(|v| (o.p, v)))
     {
-        let mut text = format!(
-            "SEPTA's buses carried an average of {} riders a day in {}",
-            hundreds(riders),
-            p.label()
-        );
+        let mut text = format!("SEPTA buses carried {} riders a day in {}", hundreds(riders), p.label());
         if let Period::Month { month, .. } = p
             && let Some(then) = bus.value_at(Period::Month { year: 2019, month })
             && then > 0.0
         {
             text.push_str(&format!(
-                ", {} of the figure for the same month of 2019",
-                percent(riders / then * 100.0)
+                ", {} of the {} level",
+                percent(riders / then * 100.0),
+                Period::Month { year: 2019, month }.label()
             ));
         }
         text.push('.');
         intro.push(text);
+        // Each mode's changes of counting method, in one sentence a mode:
+        // "Bus: fare estimates from August 2020, passenger counters from
+        // January 2021." Built from the method kept with each month's figure
+        // rather than from the stored note text, which is written at parse
+        // time and would otherwise lag a change of wording here.
         let changes: Vec<String> = modes
             .iter()
-            .flat_map(|(_, _, s)| s.notes.iter().map(|n| n.text.clone()))
+            .filter_map(|(name, _, s)| {
+                let steps: Vec<String> = s
+                    .notes
+                    .iter()
+                    .filter_map(|n| {
+                        let p = n.period?;
+                        let code = s.obs.iter().find(|o| o.p == p)?.footnotes.first()?;
+                        Some(format!("{} from {}", septa::method(code), p.label()))
+                    })
+                    .collect();
+                (!steps.is_empty()).then(|| format!("{name}: {}.", steps.join(", ")))
+            })
             .collect();
-        let mut note = "Counting methods differ between modes and have changed over time, which can move a line \
-                        without any change in ridership."
+        let mut note = "Counting methods differ by mode and have changed over time, which can shift a line on its own."
             .to_string();
         if !changes.is_empty() {
             note.push(' ');
@@ -2587,7 +2534,7 @@ fn city_and_region(ds: &Dataset) -> Result<Built> {
             LineChart {
                 id: "septa-ridership",
                 title: "SEPTA ridership by mode".into(),
-                subtitle: "Average riders a day, monthly".into(),
+                subtitle: "Average riders a day".into(),
                 lines: modes
                     .iter()
                     .map(|(name, slot, series)| Line {
@@ -2615,7 +2562,7 @@ fn city_and_region(ds: &Dataset) -> Result<Built> {
         && let Some((p, flown, before)) = twelve_months(passengers)
     {
         let mut text = format!(
-            "{} passengers flew into or out of Philadelphia International Airport in the twelve months to {}",
+            "Philadelphia International handled {} passengers in the 12 months to {}",
             millions(flown),
             p.label()
         );
@@ -2632,7 +2579,7 @@ fn city_and_region(ds: &Dataset) -> Result<Built> {
             ds,
             "airport-passengers",
             "Airport passengers, Philadelphia International",
-            "Millions of passengers, arriving and departing, running twelve-month total",
+            "Millions, arriving and departing, 12-month total",
             "Passengers",
             passengers,
             1e6,
@@ -2640,7 +2587,7 @@ fn city_and_region(ds: &Dataset) -> Result<Built> {
             "",
             "M",
             Some(format!(
-                "Read by this site from the airport's monthly PDF reports. Shaded bands are U.S. recessions.{}",
+                "From the airport's monthly PDF reports. Shaded: U.S. recessions.{}",
                 worked_out_note(passengers)
             )),
         )? {
@@ -2651,17 +2598,14 @@ fn city_and_region(ds: &Dataset) -> Result<Built> {
                 ds,
                 "airport-cargo",
                 "Air cargo, Philadelphia International",
-                "Thousands of tons of freight and mail, running twelve-month total",
+                "Thousands of tons of freight and mail, 12-month total",
                 "Cargo",
                 cargo,
                 1000.0,
                 0,
                 "",
                 "K",
-                Some(format!(
-                    "Freight and mail together, loaded and unloaded.{}",
-                    worked_out_note(cargo)
-                )),
+                Some(format!("Loaded and unloaded.{}", worked_out_note(cargo))),
             )?
         {
             figures.add(chart);
@@ -2673,7 +2617,7 @@ fn city_and_region(ds: &Dataset) -> Result<Built> {
         && let Some((p, collected, before)) = twelve_months(wage)
     {
         let mut text = format!(
-            "The city collected ${} billion in wage, earnings and net profits taxes in the twelve months to {}",
+            "The city collected ${} billion in wage, earnings and net profits taxes in the 12 months to {}",
             fmt::num(collected / 1e9, 2),
             p.label()
         );
@@ -2682,26 +2626,22 @@ fn city_and_region(ds: &Dataset) -> Result<Built> {
         {
             let size = percent(pct.abs());
             text.push_str(&if size == "0.0%" {
-                ", about the same as in the twelve months before".to_string()
+                ", about the same as a year earlier".to_string()
             } else {
-                format!(
-                    ", {size} {} than in the twelve months before",
-                    if pct > 0.0 { "more" } else { "less" }
-                )
+                format!(", {} {size} from a year earlier", if pct > 0.0 { "up" } else { "down" })
             });
         }
         text.push('.');
         intro.push(text);
-        let tax_note = "Read by this site from the Department of Revenue's monthly PDF statements. Collections are \
-                        counted when the city receives them, before its year-end accounting adjustments. Where a \
-                        month has no statement of its own, it is worked out from the statements either side of it.";
-        let deferral_note = "Business tax payments due in April 2020 were put off to July, into the next fiscal year: \
-                             that is the dip in 2020 and the peak in 2021.";
+        let tax_note = "From the Revenue Department's monthly PDF statements, counted when received. A month with no \
+                        statement is estimated from those either side.";
+        let deferral_note =
+            "Business taxes due in April 2020 were delayed to July, causing the 2020 dip and 2021 peak.";
         if let Some(chart) = twelve_month_chart(
             ds,
             "city-wage-tax",
             "Wage, earnings and net profits taxes, City of Philadelphia",
-            "Billions of dollars collected, running twelve-month total",
+            "Billions of dollars, 12-month total",
             "Collections",
             wage,
             1e9,
@@ -2727,7 +2667,7 @@ fn city_and_region(ds: &Dataset) -> Result<Built> {
                 LineChart {
                     id: "city-other-taxes",
                     title: "Three other city taxes".into(),
-                    subtitle: "Millions of dollars collected, running twelve-month total".into(),
+                    subtitle: "Millions of dollars, 12-month total".into(),
                     lines: others
                         .iter()
                         .map(|(name, slot, series)| Line {
@@ -2804,11 +2744,11 @@ fn tax_table(ds: &Dataset) -> Option<TableFigure<'static>> {
     let month_heading: &'static str = Box::leak(format!("{month} {year}").into_boxed_str());
     let last_heading: &'static str = Box::leak(format!("{month} {}", year - 1).into_boxed_str());
     let ytd_heading: &'static str = Box::leak(format!("Fiscal {fy} to date").into_boxed_str());
-    let ytd_last_heading: &'static str = Box::leak(format!("Fiscal {} to the same point", fy - 1).into_boxed_str());
+    let ytd_last_heading: &'static str = Box::leak(format!("Fiscal {}, same point", fy - 1).into_boxed_str());
     Some(TableFigure {
         id: "city-taxes",
         title: format!("City tax collections through {}", at.label()),
-        subtitle: "Net collections, millions of dollars. The city's fiscal year runs from July to June".into(),
+        subtitle: "Net collections. The fiscal year runs July to June".into(),
         columns: vec![
             "Tax",
             month_heading,
@@ -2820,9 +2760,8 @@ fn tax_table(ds: &Dataset) -> Option<TableFigure<'static>> {
         rows,
         total: None,
         note: Some(
-            "All figures are as printed in the latest monthly statement, including its own figures for a year \
-             earlier. Wage, earnings and net profits taxes include the share that goes to the Pennsylvania \
-             Intergovernmental Cooperation Authority. A month's collections can be negative when refunds exceed receipts."
+            "As printed in the latest monthly statement. Wage taxes include the share that goes to PICA, the state \
+             oversight board. A month can be negative when refunds exceed receipts."
                 .into(),
         ),
         sources: ds.get("cityrev.wage").map(|s| sources(ds, &[s])).unwrap_or_default(),

@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light">
 <title>{{ title }}</title>
-<meta name="description" content="Economic data for the {{ region }}, collected from the public agencies that publish it and redrawn whenever they update.">
+<meta name="description" content="Key economic numbers for the {{ region }}, updated as new data comes out.">
 <link rel="stylesheet" href="{{ assets.css }}">
 <script src="{{ assets.chartjs }}" defer></script>
 <script src="{{ assets.js }}" defer></script>
@@ -17,8 +17,8 @@
   <div class="wrap">
     <p class="kicker">{{ region }}</p>
     <h1>{{ title }}</h1>
-    <p class="lede">Public data on the region's economy, collected from the agencies that publish it and redrawn here whenever they update.</p>
-    {% if let Some(date) = updated %}<p class="meta">Data last updated {{ date }}.</p>{% endif %}
+    <p class="lede">Key numbers on the regional economy, updated as new data comes out.</p>
+    {% if let Some(date) = updated %}<p class="meta">Updated {{ date }}.</p>{% endif %}
   </div>
 </header>
 
@@ -73,10 +73,10 @@
           {% endif %}
           <div class="{{ c.plot_class }}">
             <canvas role="img" tabindex="0" aria-label="{{ c.aria }}"></canvas>
-            <noscript><p class="fallback">This chart is drawn with JavaScript. The table below and the CSV file hold the same numbers.</p></noscript>
+            <noscript><p class="fallback">This chart needs JavaScript. The table below has the same numbers.</p></noscript>
           </div>
           <p class="sr-only" aria-live="polite"></p>
-          {% if c.delayed %}<p class="delayed"><span class="state warn">Delayed</span>. The source could not be read at the last check, so this shows the last figures retrieved.</p>{% endif %}
+          {% if c.delayed %}<p class="delayed"><span class="state warn">Delayed</span>. The source couldn't be read at the last check, so this shows the last good figures.</p>{% endif %}
           {% if let Some(note) = c.note %}<p class="note">{{ note }}</p>{% endif %}
           <details class="tableview" open>
             <summary>Data table</summary>
@@ -110,7 +110,7 @@
               </tbody>
             </table>
           </div>
-          {% if t.delayed %}<p class="delayed"><span class="state warn">Delayed</span>. The source could not be read at the last check, so this shows the last figures retrieved.</p>{% endif %}
+          {% if t.delayed %}<p class="delayed"><span class="state warn">Delayed</span>. The source couldn't be read at the last check, so this shows the last good figures.</p>{% endif %}
           {% if let Some(note) = t.note %}<p class="note">{{ note }}</p>{% endif %}
           <p class="source">Source: {% for l in t.sources %}<a href="{{ l.url }}">{{ l.text }}</a>{% if !loop.last %}; {% endif %}{% endfor %}. <a href="{{ t.csv_url }}" download>Download the table (CSV)</a></p>
         </figure>
@@ -124,13 +124,13 @@
   <section id="about" class="band" aria-labelledby="about-h">
     <div class="wrap">
       <h2 id="about-h">About the data</h2>
-      <p class="intro">Every figure on this page comes from a public source, listed below. A program collects the files on a schedule, checks them, and rebuilds the page. Nothing is entered by hand.</p>
-      <p class="intro">The newest figures from most of these sources are preliminary, and the agencies revise them, sometimes years back. This page always shows the latest version published. Sums, shares, indexes and running totals are worked out here from the published figures; the notes under each chart say how. The long CSV marks each value that is preliminary, estimated or withheld.</p>
-      <p class="intro">This site is inspired by <a href="{{ reference_url }}">{{ reference_title }}</a>, {{ reference_author }}'s page on the Pittsburgh regional economy, and borrows its idea of a single page that keeps a region's key numbers current. The design, text and code here are separate work.</p>
-      <p class="intro">Each chart and table has its own CSV file. Everything is also available at once: <a href="{{ workbook_url }}" download>an Excel workbook</a> with a sheet for each figure, and <a href="{{ all_series_url }}" download>one long CSV</a> of every series collected, including those not charted.</p>
+      <p class="intro">Every number comes from a public source listed below. A program downloads the data on a schedule, checks it and rebuilds this page. Nothing is typed in by hand.</p>
+      <p class="intro">Recent figures are often preliminary and get revised. This page always shows the latest. Totals, shares and indexes are calculated here from the published numbers.</p>
+      <p class="intro">Inspired by {{ reference_author }}'s <a href="{{ reference_url }}">{{ reference_title }}</a>, a single page that keeps one region's key numbers current. The design, text and code here are separate work.</p>
+      <p class="intro">Every chart and table has a CSV download. You can also get <a href="{{ workbook_url }}" download>an Excel workbook</a> with every figure, or <a href="{{ all_series_url }}" download>one CSV</a> of every series collected, which marks values that are preliminary, estimated or withheld.</p>
       <div class="scroll">
         <table class="sources">
-          <caption>Sources, and how current each one is</caption>
+          <caption>Sources and their status</caption>
           <thead>
             <tr><th scope="col">Source</th><th scope="col">Publisher</th><th scope="col">Data through</th><th scope="col">Retrieved</th><th scope="col">Status</th><th scope="col">Terms of use</th></tr>
           </thead>
@@ -140,7 +140,7 @@
           </tbody>
         </table>
       </div>
-      <p class="note">"Retrieved" is the day the figures now shown were downloaded; sources are checked more often than they change. "Delayed" means the latest attempt to collect a source failed, so the page is showing the last data that passed its checks. Sums, differences, shares, indexes and averages are calculated here from the published figures and are not the publishers' own. The same status information is available for programs to read in <a href="status.json">status.json</a>.</p>
+      <p class="note">"Retrieved" is when the figures shown were downloaded. "Delayed" means the last download failed, so the page shows the last good data. For programs: <a href="status.json">status.json</a>.</p>
     </div>
   </section>
 </main>
@@ -148,7 +148,7 @@
 <footer class="foot">
   <div class="wrap">
     <p>Inspired by <a href="{{ reference_url }}">{{ reference_title }}</a> by {{ reference_author }}.</p>
-    <p>Figures come from the sources named under each chart; any error in presenting them is this site's. Charts are drawn with Chart.js.</p>
+    <p>Data from the sources named under each chart. Any errors are this site's. Charts by Chart.js.</p>
   </div>
 </footer>
 </body>

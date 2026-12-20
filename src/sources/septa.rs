@@ -32,11 +32,11 @@ pub const MODES: [(&str, &str, &str); 6] = [
 ];
 
 /// How a figure was counted, in plain words.
-fn method(code: &str) -> &str {
+pub fn method(code: &str) -> &str {
     match code {
-        "APC" => "automatic passenger counters",
+        "APC" => "passenger counters",
         "Revenue" => "fare revenue",
-        "Revenue_Estimate" => "an estimate from fare revenue",
+        "Revenue_Estimate" => "fare estimates",
         other => other,
     }
 }
@@ -159,11 +159,9 @@ pub fn parse_json(bytes: &[u8]) -> Result<Vec<Series>> {
             .map(|w| Note {
                 period: Some(w[1].p),
                 text: format!(
-                    "From {}, {} is counted from {} rather than {}.",
-                    w[1].p.label(),
-                    name.to_lowercase(),
+                    "{name}: {} from {}.",
                     method(w[1].footnotes.first().map_or("an unstated method", String::as_str)),
-                    method(w[0].footnotes.first().map_or("an unstated method", String::as_str)),
+                    w[1].p.label(),
                 ),
             })
             .collect();
@@ -241,7 +239,7 @@ mod tests {
         assert_eq!(rail.notes[0].period, Some(m("2026-02")));
         assert_eq!(
             rail.notes[0].text,
-            "From February 2026, subway and elevated is counted from automatic passenger counters rather than fare revenue."
+            "Subway and elevated: passenger counters from February 2026."
         );
         assert!(series.iter().find(|s| s.id == "septa.bus").unwrap().notes.is_empty());
     }
