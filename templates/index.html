@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="color-scheme" content="light dark">
+<meta name="color-scheme" content="light">
 <title>{{ title }}</title>
 <meta name="description" content="Economic data for the {{ region }}, collected from the public agencies that publish it and redrawn whenever they update.">
 <link rel="stylesheet" href="{{ assets.css }}">
@@ -22,6 +22,15 @@
   </div>
 </header>
 
+<nav class="toc" aria-label="On this page">
+  <div class="wrap">
+    <ul>
+      {% for s in sections %}<li><a href="#{{ s.id }}">{{ s.title }}</a></li>
+      {% endfor %}<li><a href="#about">About the data</a></li>
+    </ul>
+  </div>
+</nav>
+
 {% if !tiles.is_empty() %}
 <section class="tiles" aria-label="Headline figures">
   <div class="wrap">
@@ -39,15 +48,6 @@
   </div>
 </section>
 {% endif %}
-
-<nav class="toc" aria-label="On this page">
-  <div class="wrap">
-    <ul>
-      {% for s in sections %}<li><a href="#{{ s.id }}">{{ s.title }}</a></li>
-      {% endfor %}<li><a href="#about">About the data</a></li>
-    </ul>
-  </div>
-</nav>
 
 <main id="main">
 {% for s in sections %}

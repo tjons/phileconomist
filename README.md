@@ -142,8 +142,8 @@ delayed source.
 
 To look at the result without opening a browser, `tools/screenshot.mjs` drives
 headless Firefox, waits for the charts, and reports anything the page logged.
-It needs Node 22 and Firefox; its header lists the options (dark theme, phone
-width, hover, keyboard, scripts off).
+It needs Node 22 and Firefox; its header lists the options (phone width,
+hover, keyboard, scripts off).
 
 ## Run it in containers
 

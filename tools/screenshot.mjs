@@ -10,7 +10,6 @@
  * Needs Node 22 or newer (for the built-in WebSocket) and Firefox.
  *
  *   node tools/screenshot.mjs http://127.0.0.1:8080/ page.png
- *   node tools/screenshot.mjs http://127.0.0.1:8080/ dark.png --dark
  *   node tools/screenshot.mjs http://127.0.0.1:8080/ phone.png --width 390
  *   node tools/screenshot.mjs http://127.0.0.1:8080/ hover.png --hover fig-mbos-activity:0.8
  *   node tools/screenshot.mjs http://127.0.0.1:8080/ keys.png --keys fig-mbos-activity:ArrowLeft,ArrowLeft
@@ -38,11 +37,10 @@ const KEY_CODES = {
 };
 
 function parseArgs(argv) {
-  const opts = { width: 1280, height: 900, dark: false, js: true, hover: null, keys: null, at: null, positional: [] };
+  const opts = { width: 1280, height: 900, js: true, hover: null, keys: null, at: null, positional: [] };
   for (let i = 0; i < argv.length; i++) {
     const arg = argv[i];
-    if (arg === '--dark') opts.dark = true;
-    else if (arg === '--no-js') opts.js = false;
+    if (arg === '--no-js') opts.js = false;
     else if (arg === '--width') opts.width = Number(argv[++i]);
     else if (arg === '--height') opts.height = Number(argv[++i]);
     else if (arg === '--hover') opts.hover = argv[++i];
@@ -52,7 +50,7 @@ function parseArgs(argv) {
     else opts.positional.push(arg);
   }
   if (opts.positional.length !== 2) {
-    console.error('usage: screenshot.mjs <url> <out.png> [--dark] [--no-js] [--width N] [--height N] [--hover ID:FRACTION] [--keys ID:KEY,KEY] [--at ID]');
+    console.error('usage: screenshot.mjs <url> <out.png> [--no-js] [--width N] [--height N] [--hover ID:FRACTION] [--keys ID:KEY,KEY] [--at ID]');
     process.exit(2);
   }
   return opts;
@@ -62,7 +60,8 @@ function parseArgs(argv) {
 function makeProfile(opts) {
   const dir = mkdtempSync(join(tmpdir(), 'phillydata-shot-'));
   const prefs = {
-    'layout.css.prefers-color-scheme.content-override': opts.dark ? 0 : 1,
+    // The site is light only; pin the browser to light so nothing else varies.
+    'layout.css.prefers-color-scheme.content-override': 1,
     'javascript.enabled': opts.js,
     // Start on a blank page. Some distributions ship a home page that would
     // otherwise load from the network and fill the console with its own errors.

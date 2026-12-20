@@ -3,7 +3,7 @@
  *
  * Each <figure data-chart="data/x.json"> names a small JSON file written by
  * the site builder. Colors are read from the page's CSS custom properties,
- * so the stylesheet stays the single place where light and dark are defined.
+ * so the stylesheet stays the single place where the palette is defined.
  * All text put into the page goes through textContent.
  */
 (function () {
@@ -12,7 +12,10 @@
   var MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July',
     'August', 'September', 'October', 'November', 'December'];
   var YEAR_STEPS = [1, 2, 5, 10, 20, 25, 50];
-  var FONT = 'system-ui, -apple-system, "Segoe UI", sans-serif';
+  /* Replaced at start-up by the stylesheet's --font-data (figures) and
+     --font-text (words, such as the names of industries on bar charts). */
+  var FONT = 'monospace';
+  var TEXT_FONT = 'serif';
   /* A plot narrower than this, in pixels, is on a phone: names wrap and
      the value axis gets fewer labels. A card in a two-column row is wider. */
   var NARROW = 400;
@@ -22,11 +25,23 @@
     return getComputedStyle(el).getPropertyValue(name).trim();
   }
 
+  /* A dash pattern written in the stylesheet as pixels on and off, such
+     as "6 4"; "none" or nothing is a solid line. */
+  function dashFor(el, name) {
+    var value = token(el, name);
+    if (!value || value === 'none') return [];
+    return value.split(/[\s,]+/).map(Number).filter(function (n) { return n > 0; });
+  }
+
   function colorsFor(el) {
     /* Index 0 is the neutral gray for a context line; 1 to 8 are the fixed
-       categorical slots. */
+       slots. Without hue, lines are told apart by dash as well as gray. */
     var series = [token(el, '--context')];
-    for (var n = 1; n <= 8; n++) series.push(token(el, '--series-' + n));
+    var dashes = [dashFor(el, '--context-dash')];
+    for (var n = 1; n <= 8; n++) {
+      series.push(token(el, '--series-' + n));
+      dashes.push(dashFor(el, '--series-' + n + '-dash'));
+    }
     return {
       ink: token(el, '--text-primary'),
       text: token(el, '--text-secondary'),
@@ -35,6 +50,7 @@
       surface: token(el, '--surface-1'),
       band: token(el, '--band'),
       series: series,
+      dashes: dashes,
       tones: {
         gain: token(el, '--gain'),
         loss: token(el, '--loss'),
@@ -176,6 +192,19 @@
     return tip;
   }
 
+  /* A CSS background that draws a dashed stroke like the line it keys. */
+  function dashedStroke(color, dash) {
+    var pattern = dash.length % 2 ? dash.concat(dash) : dash;
+    var stops = [];
+    var at = 0;
+    pattern.forEach(function (length, i) {
+      var paint = i % 2 ? 'transparent' : color;
+      stops.push(paint + ' ' + at + 'px ' + (at + length) + 'px');
+      at += length;
+    });
+    return 'repeating-linear-gradient(90deg, ' + stops.join(', ') + ')';
+  }
+
   /* One tooltip for the hovered position, listing every series there: the
      reader aims at a date or a row, never at a mark. Values lead, names
      follow. `rows` is [{color, value, label, block}]. */
@@ -185,7 +214,7 @@
     rows.forEach(function (item) {
       var row = el('div', 'tip-row');
       var key = el('span', item.dot ? 'tip-key tip-dot' : (item.block ? 'tip-key tip-block' : 'tip-key'));
-      key.style.background = item.color;
+      key.style.background = item.dash && item.dash.length ? dashedStroke(item.color, item.dash) : item.color;
       row.appendChild(key);
       row.appendChild(el('span', 'tip-val', item.value));
       row.appendChild(el('span', 'tip-lab', item.label));
@@ -297,6 +326,7 @@
     fillTip(tip, periodLabel(spec.periods[index]), spec.series.map(function (series) {
       return {
         color: colors.series[series.slot],
+        dash: colors.dashes[series.slot],
         value: formatValue(series.values[index], spec.y),
         label: series.label
       };
@@ -315,14 +345,17 @@
         labels: spec.periods,
         datasets: spec.series.map(function (series) {
           var color = colors.series[series.slot];
+          var dash = colors.dashes[series.slot];
           return {
             label: series.label,
             data: series.values,
             borderColor: color,
             backgroundColor: color,
             borderWidth: 2,
+            borderDash: dash,
             borderJoinStyle: 'round',
-            borderCapStyle: 'round',
+            /* Round caps would grow each dash into its gap. */
+            borderCapStyle: dash.length ? 'butt' : 'round',
             tension: 0,
             spanGaps: false,
             pointRadius: 0,
@@ -491,7 +524,7 @@
             backgroundColor: fills,
             hoverBackgroundColor: fills.map(function (c) { return blend(c, colors.surface, 0.25); }),
             /* Rounded at the data end, square at the baseline. */
-            borderRadius: 4,
+            borderRadius: 0,
             borderSkipped: 'start',
             maxBarThickness: grouped ? 12 : 18,
             /* The leftover in each band is the gap between touching bars. */
@@ -545,6 +578,7 @@
             border: { display: false },
             ticks: {
               color: colors.ink,
+              font: { family: TEXT_FONT, size: 13 },
               autoSkip: false,
               padding: 8,
               callback: function (value, index) {
@@ -681,7 +715,7 @@
             /* A surface-colored edge is the gap between stacked layers. */
             borderColor: colors.surface,
             borderWidth: 1,
-            borderRadius: 2,
+            borderRadius: 0,
             borderSkipped: false,
             maxBarThickness: 24,
             categoryPercentage: 0.82,
@@ -864,6 +898,8 @@
       entries.forEach(fail);
       return;
     }
+    FONT = token(document.documentElement, '--font-data') || FONT;
+    TEXT_FONT = token(document.documentElement, '--font-text') || TEXT_FONT;
     Chart.defaults.font.family = FONT;
     Chart.defaults.font.size = 12;
 
@@ -881,13 +917,6 @@
     } else {
       entries.forEach(load);
     }
-
-    /* Colors live in CSS, so a theme change means redrawing with fresh ones. */
-    var scheme = window.matchMedia('(prefers-color-scheme: dark)');
-    var redraw = function () {
-      entries.forEach(function (entry) { if (entry.spec) draw(entry); });
-    };
-    if (scheme.addEventListener) scheme.addEventListener('change', redraw);
   }
 
   if (document.readyState === 'loading') {
