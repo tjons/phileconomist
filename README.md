@@ -192,6 +192,23 @@ The timer runs the refresh twice a day. What to watch afterwards:
 - The state in `var/` is small (tens of megabytes) and can be deleted to
   start over, at the cost of one full download.
 
+### Updating a running server
+
+The timer only refreshes the data. It does not pull new code, and it builds
+the generator image only when that image is missing, so after a change to the
+code, the page template or the stylesheet the server keeps publishing with
+the old generator until you rebuild it. On the server, in the checkout:
+
+```sh
+git pull
+deploy/refresh.sh --rebuild-generator
+```
+
+This rebuilds the generator from the new code, regenerates the site, and
+swaps the container as usual; the timer's later runs use the new image. If a
+scheduled run is in progress, the generator refuses to start rather than
+wait; run the command again once it has finished.
+
 ## Layout
 
 | Path | What it is |
